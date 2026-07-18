@@ -1,0 +1,430 @@
+// Ubices Construction — core data model
+// Auth identity lives in Supabase auth.users; User.id mirrors that UUID (see supabase auth trigger).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMINISTRATOR
+  OFFICE_MANAGER
+  PROJECT_MANAGER
+  ESTIMATOR
+  FOREMAN
+  EMPLOYEE
+  CLIENT
+}
+
+enum LeadStage {
+  NEW_LEAD
+  CONTACTED
+  ESTIMATE_SENT
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  DELAYED
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  DONE
+}
+
+enum InvoiceType {
+  DRAFT
+  DEPOSIT
+  PROGRESS
+  PARTIAL
+  FINAL
+  RECURRING
+  CREDIT_NOTE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIAL
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum PaymentMethod {
+  STRIPE
+  PAYPAL
+  ACH
+  CREDIT_CARD
+  CASH
+  CHECK
+}
+
+enum EstimateStatus {
+  DRAFT
+  SENT
+  APPROVED
+  REJECTED
+  CONVERTED
+}
+
+enum EquipmentType {
+  VEHICLE
+  HEAVY_EQUIPMENT
+  TOOL
+}
+
+model User {
+  id          String   @id @default(uuid()) // mirrors Supabase auth.users.id
+  email       String   @unique
+  fullName    String
+  phone       String?
+  role        Role     @default(EMPLOYEE)
+  avatarUrl   String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employee       Employee?
+  clientProfile  Client?               @relation("ClientUser")
+  assignedTasks  Task[]                @relation("TaskAssignee")
+  projectsManaged Project[]            @relation("ProjectManager")
+  documentsUploaded Document[]         @relation("DocumentUploader")
+  sentMessages   Message[]             @relation("MessageSender")
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  crmActivities  CrmActivity[]
+  timeEntries    TimeEntry[]
+}
+
+model Client {
+  id            String    @id @default(uuid())
+  userId        String?   @unique
+  user          User?     @relation("ClientUser", fields: [userId], references: [id])
+  companyName   String?
+  contactName   String
+  email         String
+  phone         String?
+  address       String?
+  stage         LeadStage @default(NEW_LEAD)
+  source        String?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  projects      Project[]
+  invoices      Invoice[]
+  estimates     Estimate[]
+  crmActivities CrmActivity[]
+  documents     Document[]
+  messages      Message[]
+}
+
+model CrmActivity {
+  id        String   @id @default(uuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  type      String   // call, email, meeting, note, follow_up
+  notes     String?
+  occurredAt DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  name        String
+  description String?
+  clientId    String
+  client      Client        @relation(fields: [clientId], references: [id])
+  managerId   String?
+  manager     User?         @relation("ProjectManager", fields: [managerId], references: [id])
+  status      ProjectStatus @default(PLANNING)
+  budget      Decimal       @db.Decimal(14, 2)
+  spent       Decimal       @default(0) @db.Decimal(14, 2)
+  startDate   DateTime?
+  endDate     DateTime?
+  address     String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  tasks       Task[]
+  invoices    Invoice[]
+  estimates   Estimate[]
+  documents   Document[]
+  schedules   Schedule[]
+  dailyLogs   DailyLog[]
+  changeOrders ChangeOrder[]
+}
+
+model Task {
+  id          String     @id @default(uuid())
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  assigneeId  String?
+  assignee    User?      @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  dueDate     DateTime?
+  order       Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model DailyLog {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorId  String?
+  weather   String?
+  notes     String
+  photos    String[]
+  logDate   DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+model ChangeOrder {
+  id          String   @id @default(uuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  description String
+  amount      Decimal  @db.Decimal(14, 2)
+  approved    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model Estimate {
+  id          String         @id @default(uuid())
+  number      String         @unique
+  clientId    String
+  client      Client         @relation(fields: [clientId], references: [id])
+  projectId   String?
+  project     Project?       @relation(fields: [projectId], references: [id])
+  status      EstimateStatus @default(DRAFT)
+  lineItems   Json
+  laborCost   Decimal        @default(0) @db.Decimal(14, 2)
+  materialCost Decimal       @default(0) @db.Decimal(14, 2)
+  equipmentCost Decimal      @default(0) @db.Decimal(14, 2)
+  taxRate     Decimal        @default(0) @db.Decimal(5, 2)
+  discount    Decimal        @default(0) @db.Decimal(14, 2)
+  marginPct   Decimal        @default(0) @db.Decimal(5, 2)
+  total       Decimal        @db.Decimal(14, 2)
+  notes       String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  invoice     Invoice?
+}
+
+model Invoice {
+  id          String        @id @default(uuid())
+  number      String        @unique
+  clientId    String
+  client      Client        @relation(fields: [clientId], references: [id])
+  projectId   String?
+  project     Project?      @relation(fields: [projectId], references: [id])
+  estimateId  String?       @unique
+  estimate    Estimate?     @relation(fields: [estimateId], references: [id])
+  type        InvoiceType   @default(DRAFT)
+  status      InvoiceStatus @default(DRAFT)
+  lineItems   Json
+  subtotal    Decimal       @db.Decimal(14, 2)
+  taxAmount   Decimal       @default(0) @db.Decimal(14, 2)
+  discount    Decimal       @default(0) @db.Decimal(14, 2)
+  total       Decimal       @db.Decimal(14, 2)
+  amountPaid  Decimal       @default(0) @db.Decimal(14, 2)
+  dueDate     DateTime?
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  payments    Payment[]
+}
+
+model Payment {
+  id        String        @id @default(uuid())
+  invoiceId String
+  invoice   Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount    Decimal       @db.Decimal(14, 2)
+  method    PaymentMethod
+  reference String?
+  paidAt    DateTime      @default(now())
+  createdAt DateTime      @default(now())
+}
+
+model Employee {
+  id           String    @id @default(uuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String?
+  hourlyRate   Decimal?  @db.Decimal(10, 2)
+  hireDate     DateTime?
+  createdAt    DateTime  @default(now())
+
+  timeEntries  TimeEntry[]
+  schedules    Schedule[]
+}
+
+model TimeEntry {
+  id          String    @id @default(uuid())
+  employeeId  String
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  clockIn     DateTime
+  clockOut    DateTime?
+  gpsInLat    Float?
+  gpsInLng    Float?
+  gpsOutLat   Float?
+  gpsOutLng   Float?
+  createdAt   DateTime  @default(now())
+}
+
+model Schedule {
+  id          String    @id @default(uuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  employeeId  String?
+  employee    Employee? @relation(fields: [employeeId], references: [id])
+  equipmentId String?
+  equipment   Equipment? @relation(fields: [equipmentId], references: [id])
+  startsAt    DateTime
+  endsAt      DateTime
+  notes       String?
+  createdAt   DateTime  @default(now())
+}
+
+model Equipment {
+  id            String        @id @default(uuid())
+  name          String
+  type          EquipmentType
+  serialNumber  String?
+  lastServiceAt DateTime?
+  nextServiceAt DateTime?
+  status        String        @default("available")
+  createdAt     DateTime      @default(now())
+
+  schedules     Schedule[]
+}
+
+model Material {
+  id           String   @id @default(uuid())
+  name         String
+  sku          String?  @unique
+  unit         String
+  unitCost     Decimal  @db.Decimal(10, 2)
+  quantity     Int      @default(0)
+  reorderLevel Int      @default(0)
+  supplier     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Document {
+  id           String   @id @default(uuid())
+  name         String
+  category     String   // contract, blueprint, permit, photo, video, invoice, safety
+  url          String
+  version      Int      @default(1)
+  projectId    String?
+  project      Project? @relation(fields: [projectId], references: [id])
+  clientId     String?
+  client       Client?  @relation(fields: [clientId], references: [id])
+  uploadedById String?
+  uploadedBy   User?    @relation("DocumentUploader", fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  senderId   String
+  sender     User     @relation("MessageSender", fields: [senderId], references: [id])
+  clientId   String?
+  client     Client?  @relation(fields: [clientId], references: [id])
+  projectId  String?
+  body       String
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model BlogPost {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  excerpt     String?
+  content     String
+  coverImage  String?
+  category    String?
+  tags        String[]
+  published   Boolean  @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Testimonial {
+  id        String   @id @default(uuid())
+  name      String
+  company   String?
+  quote     String
+  rating    Int      @default(5)
+  avatarUrl String?
+  featured  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model PortfolioProject {
+  id           String   @id @default(uuid())
+  title        String
+  slug         String   @unique
+  category     String   // residential, commercial, industrial, remodeling
+  heroImage    String
+  gallery      String[]
+  description  String
+  budget       Decimal? @db.Decimal(14, 2)
+  timeline     String?
+  materialsUsed String[]
+  clientQuote  String?
+  createdAt    DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

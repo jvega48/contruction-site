@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ubices Construction
+
+Construction management platform for Ubices Construction — marketing site,
+client portal, admin dashboard, CRM, project management, estimating,
+invoicing, and more.
+
+**Building Excellence. Delivering Quality.**
+
+## Status
+
+This repository currently has:
+
+- ✅ Marketing website (Home, About, Services, Portfolio, Blog, Careers, Contact)
+- ✅ Supabase authentication (email/password, Google/Microsoft OAuth, password reset)
+- ✅ Role-based route protection (`/portal` for clients, `/admin` for staff)
+- ✅ Prisma schema covering CRM, projects, tasks, estimates, invoices, payments,
+  employees, scheduling, equipment, inventory, documents, and more
+- 🚧 Client portal, admin dashboard, CRM UI, and other internal modules are
+  stubbed as placeholders — build out next
+
+## Tech Stack
+
+- **Frontend:** Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4, shadcn/ui (Base UI primitives)
+- **Backend:** Next.js Server Actions/Route Handlers, Prisma ORM 7, PostgreSQL
+- **Auth & Storage:** Supabase (Auth, Storage, Realtime)
+- **Payments:** Stripe (stubbed — add real keys to enable)
+- **Email/SMS:** Resend, Twilio (stubbed)
+- **Images:** Cloudinary (stubbed)
 
 ## Getting Started
 
-First, run the development server:
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure environment variables
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in at minimum:
+
+- `DATABASE_URL` — a PostgreSQL connection string (Supabase project settings > Database)
+- `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` — from Supabase project settings > API
+
+Without real Supabase credentials, the marketing site still renders, but
+sign-in/sign-up and any `/portal` or `/admin` routes will not work.
+
+### 3. Set up the database
+
+```bash
+npx prisma migrate dev --name init
+npx prisma generate
+```
+
+This creates the tables defined in `prisma/schema.prisma`. Note: the `User`
+table's `id` should mirror the Supabase `auth.users.id` for a given user —
+wire up a Supabase database trigger (or a server action on first login) to
+insert a matching `User` row when someone signs up.
+
+### 4. Run the dev server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+  app/
+    (marketing)/     # Public site: home, about, services, portfolio, blog, careers, contact
+    auth/            # Login, signup, password reset, OAuth callback
+    portal/          # Client portal (stub — role: CLIENT)
+    admin/           # Admin dashboard (stub — role: ADMINISTRATOR/OFFICE_MANAGER)
+  components/
+    ui/              # shadcn/ui primitives (Base UI based)
+    marketing/       # Marketing site sections (hero, header, footer, etc.)
+  lib/
+    supabase/        # Browser + server Supabase clients
+    prisma.ts        # Prisma client singleton (uses @prisma/adapter-pg)
+    nav.ts           # Shared nav/company data
+  proxy.ts           # Auth session refresh + route protection (Next.js 16 "proxy", formerly middleware)
+prisma/
+  schema.prisma      # Full data model: CRM, projects, invoices, estimates, employees, etc.
+```
 
-## Learn More
+## Notes on Next.js 16
 
-To learn more about Next.js, take a look at the following resources:
+This project uses Next.js 16, which has several breaking changes from
+earlier versions worth knowing about:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `middleware.ts` is renamed to `proxy.ts` (see `src/proxy.ts`)
+- `params` and `searchParams` in pages are async (`await searchParams`)
+- Turbopack is the default bundler for `dev` and `build`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment
 
-## Deploy on Vercel
+- **App:** Vercel
+- **Database/Auth/Storage:** Supabase
+- **CDN:** Cloudflare (optional, in front of Vercel)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Set the same environment variables from `.env.example` in your Vercel
+project settings before deploying.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Roadmap
+
+The following modules from the full product spec are not yet built:
+
+- Client portal (project tracking, document uploads, e-signatures, payments)
+- Admin dashboard (CRM, project management views, invoicing UI, reporting)
+- Estimating and invoicing UI + PDF generation
+- Employee portal (clock in/out, GPS tracking, safety checklists)
+- Scheduling (drag-and-drop calendar)
+- Equipment and inventory management UI
+- Document management UI
+- Real-time messaging
+- AI assistant features
+- Stripe billing integration (schema and env vars are in place; UI is not)
