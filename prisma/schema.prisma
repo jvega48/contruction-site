@@ -87,6 +87,18 @@ enum EquipmentType {
   TOOL
 }
 
+enum ServiceRequestType {
+  SERVICE
+  WARRANTY
+}
+
+enum ServiceRequestStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
 model User {
   id          String   @id @default(uuid()) // mirrors Supabase auth.users.id
   email       String   @unique
@@ -125,12 +137,13 @@ model Client {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  projects      Project[]
-  invoices      Invoice[]
-  estimates     Estimate[]
-  crmActivities CrmActivity[]
-  documents     Document[]
-  messages      Message[]
+  projects        Project[]
+  invoices        Invoice[]
+  estimates       Estimate[]
+  crmActivities   CrmActivity[]
+  documents       Document[]
+  messages        Message[]
+  serviceRequests ServiceRequest[]
 }
 
 model CrmActivity {
@@ -162,13 +175,14 @@ model Project {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  tasks       Task[]
-  invoices    Invoice[]
-  estimates   Estimate[]
-  documents   Document[]
-  schedules   Schedule[]
-  dailyLogs   DailyLog[]
-  changeOrders ChangeOrder[]
+  tasks           Task[]
+  invoices        Invoice[]
+  estimates       Estimate[]
+  documents       Document[]
+  schedules       Schedule[]
+  dailyLogs       DailyLog[]
+  changeOrders    ChangeOrder[]
+  serviceRequests ServiceRequest[]
 }
 
 model Task {
@@ -359,6 +373,20 @@ model Message {
   projectId  String?
   body       String
   createdAt  DateTime @default(now())
+}
+
+model ServiceRequest {
+  id          String               @id @default(uuid())
+  clientId    String
+  client      Client               @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  projectId   String?
+  project     Project?             @relation(fields: [projectId], references: [id])
+  type        ServiceRequestType
+  subject     String
+  description String
+  status      ServiceRequestStatus @default(OPEN)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
 }
 
 model Notification {
