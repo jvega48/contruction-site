@@ -1,13 +1,14 @@
 import { Metadata } from "next";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
   title: "Blog",
   description: "Construction tips, project spotlights, and industry insights from Ubices Construction.",
 };
 
-const posts = [
+const demoPosts = [
   { title: "5 Signs It's Time to Remodel Your Kitchen", category: "Remodeling", date: "Jun 12, 2026", excerpt: "From outdated layouts to failing appliances, here's how to know when a remodel makes sense." },
   { title: "How to Budget for a Commercial Build-Out", category: "Commercial", date: "May 28, 2026", excerpt: "A practical breakdown of costs to expect when planning a retail or office build-out." },
   { title: "Choosing Materials That Survive Colorado Winters", category: "Residential", date: "May 10, 2026", excerpt: "Material choices that hold up against freeze-thaw cycles and heavy snow loads." },
@@ -16,7 +17,30 @@ const posts = [
   { title: "Concrete Curing Times: What to Expect", category: "Concrete", date: "Mar 15, 2026", excerpt: "How long concrete really needs to cure before it's ready for load." },
 ];
 
-export default function BlogPage() {
+async function getPosts() {
+  try {
+    const posts = await prisma.blogPost.findMany({
+      where: { published: true },
+      orderBy: { publishedAt: "desc" },
+    });
+    if (posts.length === 0) return demoPosts;
+    return posts.map((post) => ({
+      title: post.title,
+      category: post.category ?? "General",
+      date: (post.publishedAt ?? post.createdAt).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+      excerpt: post.excerpt ?? post.content.slice(0, 140),
+    }));
+  } catch {
+    return demoPosts;
+  }
+}
+
+export default async function BlogPage() {
+  const posts = await getPosts();
   return (
     <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl text-center">

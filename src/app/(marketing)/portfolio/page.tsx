@@ -1,12 +1,37 @@
 import { Metadata } from "next";
-import { PortfolioGrid } from "./portfolio-grid";
+import { prisma } from "@/lib/prisma";
+import { PortfolioGrid, demoProjects, type Project } from "./portfolio-grid";
 
 export const metadata: Metadata = {
   title: "Portfolio",
   description: "Browse completed residential, commercial, industrial, and remodeling projects.",
 };
 
-export default function PortfolioPage() {
+const categoryLabel: Record<string, Project["category"]> = {
+  residential: "Residential",
+  commercial: "Commercial",
+  industrial: "Industrial",
+  remodeling: "Remodeling",
+};
+
+async function getProjects(): Promise<Project[]> {
+  try {
+    const projects = await prisma.portfolioProject.findMany({ orderBy: { createdAt: "desc" } });
+    if (projects.length === 0) return demoProjects;
+    return projects.map((project) => ({
+      title: project.title,
+      category: categoryLabel[project.category] ?? "Residential",
+      location: "",
+      budget: project.budget ? `$${Number(project.budget).toLocaleString()}` : "",
+      timeline: project.timeline ?? "",
+    }));
+  } catch {
+    return demoProjects;
+  }
+}
+
+export default async function PortfolioPage() {
+  const projects = await getProjects();
   return (
     <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl text-center">
@@ -18,7 +43,7 @@ export default function PortfolioPage() {
       </div>
 
       <div className="mt-12">
-        <PortfolioGrid />
+        <PortfolioGrid projects={projects} />
       </div>
     </div>
   );

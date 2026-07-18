@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-type Project = {
+export type Project = {
   title: string;
   category: "Residential" | "Commercial" | "Industrial" | "Remodeling";
   location: string;
@@ -12,7 +12,7 @@ type Project = {
   timeline: string;
 };
 
-const projects: Project[] = [
+export const demoProjects: Project[] = [
   { title: "Skyline Corporate Office", category: "Commercial", location: "Denver, CO", budget: "$2.4M", timeline: "8 months" },
   { title: "Aspen Ridge Custom Home", category: "Residential", location: "Boulder, CO", budget: "$1.1M", timeline: "10 months" },
   { title: "Riverside Warehouse Retrofit", category: "Industrial", location: "Aurora, CO", budget: "$850K", timeline: "5 months" },
@@ -25,7 +25,7 @@ const projects: Project[] = [
 
 const categories = ["All", "Residential", "Commercial", "Industrial", "Remodeling"] as const;
 
-export function PortfolioGrid() {
+export function PortfolioGrid({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<(typeof categories)[number]>("All");
 
   const filtered = filter === "All" ? projects : projects.filter((p) => p.category === filter);

@@ -31,9 +31,10 @@ export async function proxy(request: NextRequest) {
 
   const isPortalRoute = request.nextUrl.pathname.startsWith("/portal");
   const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
+  const isEmployeeRoute = request.nextUrl.pathname.startsWith("/employee");
   const isAuthRoute = request.nextUrl.pathname.startsWith("/auth");
 
-  if (!user && (isPortalRoute || isAdminRoute)) {
+  if (!user && (isPortalRoute || isAdminRoute || isEmployeeRoute)) {
     const redirectUrl = new URL("/auth/login", request.url);
     redirectUrl.searchParams.set("redirectTo", request.nextUrl.pathname);
     return NextResponse.redirect(redirectUrl);

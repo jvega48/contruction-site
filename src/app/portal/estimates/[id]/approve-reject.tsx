@@ -1,28 +1,46 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { SignaturePad } from "@/components/shared/signature-pad";
 import { respondToEstimate } from "./actions";
 
 type State = { error?: string; success?: boolean };
 
 export function ApproveRejectEstimate({ estimateId }: { estimateId: string }) {
-  const [approveState, approveAction, approvePending] = useActionState<State>(
-    async () => (await respondToEstimate(estimateId, true)) ?? {},
-    {}
-  );
+  const [open, setOpen] = useState(false);
+  const [approveError, setApproveError] = useState<string | null>(null);
+  const [approved, setApproved] = useState(false);
+  const [approving, startApprove] = useTransition();
+
   const [rejectState, rejectAction, rejectPending] = useActionState<State>(
     async () => (await respondToEstimate(estimateId, false)) ?? {},
     {}
   );
 
-  const error = approveState.error ?? rejectState.error;
-  const success = approveState.success ? "approved" : rejectState.success ? "rejected" : null;
+  function handleSign(dataUrl: string) {
+    startApprove(async () => {
+      const result = await respondToEstimate(estimateId, true, dataUrl);
+      if (result?.error) {
+        setApproveError(result.error);
+      } else {
+        setApproved(true);
+        setOpen(false);
+      }
+    });
+  }
 
-  if (success) {
+  if (approved || rejectState.success) {
     return (
       <p className="rounded-md bg-accent px-4 py-3 text-sm text-accent-foreground">
-        You have {success} this estimate.
+        You have {approved ? "approved" : "rejected"} this estimate.
       </p>
     );
   }
@@ -30,18 +48,30 @@ export function ApproveRejectEstimate({ estimateId }: { estimateId: string }) {
   return (
     <div className="space-y-2">
       <div className="flex gap-3">
-        <form action={approveAction} className="flex-1">
-          <Button type="submit" className="w-full" disabled={approvePending || rejectPending}>
-            {approvePending ? "Approving..." : "Approve Estimate"}
-          </Button>
-        </form>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger nativeButton={false} render={<Button className="flex-1" disabled={rejectPending} />}>
+            Approve Estimate
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Sign to Approve</DialogTitle>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">
+              Draw your signature below to approve this estimate and authorize work to begin.
+            </p>
+            <SignaturePad onSave={handleSign} onCancel={() => setOpen(false)} />
+            {approving && <p className="text-sm text-muted-foreground">Submitting...</p>}
+          </DialogContent>
+        </Dialog>
         <form action={rejectAction} className="flex-1">
-          <Button type="submit" variant="outline" className="w-full" disabled={approvePending || rejectPending}>
+          <Button type="submit" variant="outline" className="w-full" disabled={rejectPending}>
             {rejectPending ? "Rejecting..." : "Reject"}
           </Button>
         </form>
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {(approveError || rejectState.error) && (
+        <p className="text-sm text-destructive">{approveError ?? rejectState.error}</p>
+      )}
     </div>
   );
 }

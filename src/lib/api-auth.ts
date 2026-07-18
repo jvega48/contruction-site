@@ -1,0 +1,25 @@
+import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+
+const STAFF_ROLES = [
+  "ADMINISTRATOR",
+  "OFFICE_MANAGER",
+  "PROJECT_MANAGER",
+  "ESTIMATOR",
+  "FOREMAN",
+  "EMPLOYEE",
+];
+
+export async function requireApiSession() {
+  const supabase = await createClient();
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) return null;
+
+  const dbUser = await prisma.user.findUnique({ where: { authId: authUser.id } });
+  if (!dbUser || !STAFF_ROLES.includes(dbUser.role)) return null;
+
+  return dbUser;
+}

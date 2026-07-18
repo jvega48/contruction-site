@@ -1,13 +1,33 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { prisma } from "@/lib/prisma";
 
-const projects = [
+const demoProjects = [
   { title: "Skyline Corporate Office", category: "Commercial", location: "Denver, CO" },
   { title: "Aspen Ridge Custom Home", category: "Residential", location: "Boulder, CO" },
   { title: "Riverside Warehouse Retrofit", category: "Industrial", location: "Aurora, CO" },
 ];
 
-export function FeaturedProjects() {
+async function getProjects() {
+  try {
+    const projects = await prisma.portfolioProject.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 3,
+    });
+    if (projects.length === 0) return demoProjects;
+    return projects.map((project) => ({
+      title: project.title,
+      category: project.category.charAt(0).toUpperCase() + project.category.slice(1),
+      location: "",
+    }));
+  } catch {
+    return demoProjects;
+  }
+}
+
+export async function FeaturedProjects() {
+  const projects = await getProjects();
+
   return (
     <section className="bg-muted/30 py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

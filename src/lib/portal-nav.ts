@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Wrench,
   FolderKanban,
+  UserCog,
 } from "lucide-react";
 
 export const portalNav = [
@@ -18,4 +19,5 @@ export const portalNav = [
   { label: "Schedule", href: "/portal/schedule", icon: Calendar },
   { label: "Messages", href: "/portal/messages", icon: MessageSquare },
   { label: "Service Requests", href: "/portal/service-requests", icon: Wrench },
+  { label: "Account", href: "/portal/account", icon: UserCog },
 ] as const;

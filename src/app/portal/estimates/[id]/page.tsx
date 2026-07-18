@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { Metadata } from "next";
+import { Download } from "lucide-react";
 import { getPortalSession } from "@/lib/portal-auth";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
@@ -52,8 +54,16 @@ export default async function PortalEstimateDetailPage({
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex-row items-center justify-between">
           <CardTitle>Line Items</CardTitle>
+          <Link
+            href={`/portal/estimates/${estimate.id}/pdf`}
+            target="_blank"
+            className="flex items-center gap-1.5 text-sm text-secondary hover:underline"
+          >
+            <Download className="h-4 w-4" />
+            Download PDF
+          </Link>
         </CardHeader>
         <CardContent>
           <div className="divide-y">
