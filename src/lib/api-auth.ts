@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { isAuthConfigured } from "@/lib/auth-config";
 import { prisma } from "@/lib/prisma";
 
 const STAFF_ROLES = [
@@ -11,6 +12,8 @@ const STAFF_ROLES = [
 ];
 
 export async function requireApiSession() {
+  if (!isAuthConfigured()) return null;
+
   const supabase = await createClient();
   const {
     data: { user: authUser },

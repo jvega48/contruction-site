@@ -1,7 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAuthConfigured } from "@/lib/auth-config";
 
 export async function proxy(request: NextRequest) {
+  const isPortalRoute = request.nextUrl.pathname.startsWith("/portal");
+  const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
+  const isEmployeeRoute = request.nextUrl.pathname.startsWith("/employee");
+
+  if (!isAuthConfigured()) {
+    const isAuthRoute =
+      request.nextUrl.pathname.startsWith("/auth") &&
+      request.nextUrl.pathname !== "/auth/not-configured";
+    if (isPortalRoute || isAdminRoute || isEmployeeRoute || isAuthRoute) {
+      return NextResponse.redirect(new URL("/auth/not-configured", request.url));
+    }
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -29,9 +44,6 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isPortalRoute = request.nextUrl.pathname.startsWith("/portal");
-  const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
-  const isEmployeeRoute = request.nextUrl.pathname.startsWith("/employee");
   const isAuthRoute = request.nextUrl.pathname.startsWith("/auth");
 
   if (!user && (isPortalRoute || isAdminRoute || isEmployeeRoute)) {

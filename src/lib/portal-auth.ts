@@ -1,10 +1,15 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
+import { isAuthConfigured } from "@/lib/auth-config";
 import { prisma } from "@/lib/prisma";
 import { requireAal2 } from "@/lib/mfa";
 
 export const getPortalSession = cache(async () => {
+  if (!isAuthConfigured()) {
+    redirect("/auth/not-configured");
+  }
+
   const supabase = await createSupabaseServerClient();
   const {
     data: { user: authUser },
