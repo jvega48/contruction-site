@@ -33,22 +33,27 @@ if (!existsSync(envLocalPath)) {
 
 const env = loadEnv(root);
 
-// 2. Validate required vars are actually filled in (not just present/placeholder)
-const required = [
-  { key: "DATABASE_URL", placeholder: "user:password@ep-xxx" },
-  { key: "NEXT_PUBLIC_SUPABASE_URL", placeholder: "your-project.supabase.co" },
-  { key: "NEXT_PUBLIC_SUPABASE_ANON_KEY", placeholder: "your-anon-key" },
-];
-
-const unset = required.filter(
-  ({ key, placeholder }) => !env[key] || env[key].includes(placeholder)
-);
-
-if (unset.length > 0) {
+// 2. Validate required vars are actually filled in (not just present/placeholder).
+// DATABASE_URL is the only hard requirement — Supabase is optional (a
+// public-only deploy with no login system is a supported configuration;
+// see isAuthConfigured() in src/lib/auth-config.ts).
+if (!env.DATABASE_URL || env.DATABASE_URL.includes("user:password@ep-xxx")) {
   fail(
-    "The following required variables in .env.local are still placeholders:\n" +
-      unset.map(({ key }) => `  - ${key}`).join("\n") +
-      "\n\nFill in real values (see README.md > Environment Variables), then run `npm run setup` again."
+    "DATABASE_URL in .env.local is missing or still a placeholder.\n\n" +
+      "Fill in a real value (see README.md > Environment Variables), then run `npm run setup` again."
+  );
+}
+
+const supabaseConfigured =
+  env.NEXT_PUBLIC_SUPABASE_URL &&
+  env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
+  !env.NEXT_PUBLIC_SUPABASE_URL.includes("your-project.supabase.co");
+
+if (!supabaseConfigured) {
+  console.log(
+    "\n  NEXT_PUBLIC_SUPABASE_URL/ANON_KEY not set — continuing without auth.\n" +
+      "  /portal, /admin, /employee, and /auth/* will show a \"not configured\" page.\n" +
+      "  Set them in .env.local and re-run `npm run setup` to enable real logins."
   );
 }
 
@@ -66,7 +71,7 @@ execSync("npx prisma generate", { stdio: "inherit", cwd: root });
 // `npx prisma migrate deploy`.
 step("Applying database schema (prisma db push)...");
 try {
-  execSync("npx prisma db push --skip-generate", { stdio: "inherit", cwd: root, env: childEnv });
+  execSync("npx prisma db push", { stdio: "inherit", cwd: root, env: childEnv });
 } catch {
   fail(
     "Could not connect to the database. Double-check DATABASE_URL in .env.local " +
