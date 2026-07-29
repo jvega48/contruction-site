@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { generateText } from "@/lib/anthropic";
+import { flags } from "@/lib/flags";
 import type { LeadStage } from "@/generated/prisma/enums";
 
 export async function createClient(formData: FormData) {
@@ -65,6 +66,10 @@ export async function addCrmActivity(formData: FormData) {
 
 export async function draftFollowUpEmail(clientId: string) {
   await getAdminSession();
+
+  if (!flags.aiFeatures) {
+    return { error: "AI features are currently disabled." };
+  }
 
   const client = await prisma.client.findUnique({
     where: { id: clientId },

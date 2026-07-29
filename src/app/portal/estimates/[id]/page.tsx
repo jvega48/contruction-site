@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApproveRejectEstimate } from "./approve-reject";
+import { flags } from "@/lib/flags";
 
 export async function generateMetadata({
   params,
@@ -104,7 +105,14 @@ export default async function PortalEstimateDetailPage({
         </CardContent>
       </Card>
 
-      {estimate.status === "SENT" && <ApproveRejectEstimate estimateId={estimate.id} />}
+      {estimate.status === "SENT" &&
+        (flags.eSignature ? (
+          <ApproveRejectEstimate estimateId={estimate.id} />
+        ) : (
+          <p className="rounded-md border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+            Estimate approval is temporarily unavailable. Please contact your project manager.
+          </p>
+        ))}
     </div>
   );
 }

@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "setup": "node scripts/setup.mjs",
+    "seed:auth": "node scripts/create-demo-users.mjs",
+    "healthcheck": "node scripts/health-check.mjs",
+    "deploy": "npm run setup && npm run build && npm start"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.112.3",
@@ -32,6 +36,7 @@
     "react-dom": "19.2.4",
     "react-hook-form": "^7.81.0",
     "recharts": "^3.9.2",
+    "resend": "^6.17.2",
     "shadcn": "^4.13.1",
     "stripe": "^22.3.2",
     "swagger-ui-react": "^5.32.9",
@@ -51,6 +56,7 @@
     "@types/react-dom": "^19",
     "@types/swagger-ui-react": "^5.18.0",
     "@vitejs/plugin-react": "^6.0.3",
+    "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "jsdom": "^29.1.1",

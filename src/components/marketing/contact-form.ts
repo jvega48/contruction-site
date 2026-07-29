@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { adminNotificationRecipient, escapeHtml, sendEmail } from "@/lib/email";
 
 const contactSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -29,8 +30,25 @@ export async function submitContactForm(
     return { error: parsed.error.issues[0]?.message ?? "Invalid submission" };
   }
 
-  // TODO: wire to Resend + CRM lead creation once email provider keys are configured.
-  console.log("New contact form submission:", parsed.data);
+  const { name, email, phone, message } = parsed.data;
+  const admin = adminNotificationRecipient();
+
+  if (admin) {
+    await sendEmail({
+      to: admin,
+      subject: `New contact form submission from ${name}`,
+      html: `
+        <h2>New contact form submission</h2>
+        <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+        <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+        <p><strong>Phone:</strong> ${escapeHtml(phone || "Not provided")}</p>
+        <p><strong>Message:</strong></p>
+        <p>${escapeHtml(message).replace(/\n/g, "<br />")}</p>
+      `,
+    });
+  } else {
+    console.log("New contact form submission:", parsed.data);
+  }
 
   return { success: true };
 }

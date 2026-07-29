@@ -7,7 +7,7 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   console.log("Seeding database...");
 
-  const admin = await prisma.user.create({
+  await prisma.user.create({
     data: { email: "admin@ubicesconstruction.com", fullName: "Marcus Ubices", role: "ADMINISTRATOR" },
   });
   const officeManager = await prisma.user.create({
@@ -178,7 +178,7 @@ async function main() {
       total: 455000,
     },
   });
-  const estimate2 = await prisma.estimate.create({
+  await prisma.estimate.create({
     data: {
       number: "EST-1002",
       clientId: leadClient.id,
@@ -234,7 +234,7 @@ async function main() {
       dueDate: new Date("2026-02-01"),
     },
   });
-  const invoice3 = await prisma.invoice.create({
+  await prisma.invoice.create({
     data: {
       number: "INV-2003",
       clientId: client1.id,

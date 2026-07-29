@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { generateText } from "@/lib/anthropic";
+import { flags } from "@/lib/flags";
 import type { ProjectStatus, TaskStatus } from "@/generated/prisma/enums";
 
 export async function createProject(formData: FormData) {
@@ -125,6 +126,10 @@ export async function toggleChangeOrderApproval(changeOrderId: string, projectId
 
 export async function generateProjectSummary(projectId: string) {
   await getAdminSession();
+
+  if (!flags.aiFeatures) {
+    return { error: "AI features are currently disabled." };
+  }
 
   const project = await prisma.project.findUnique({
     where: { id: projectId },

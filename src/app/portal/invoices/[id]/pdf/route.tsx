@@ -4,6 +4,8 @@ import { getPortalSession } from "@/lib/portal-auth";
 import { prisma } from "@/lib/prisma";
 import { InvoiceDocument, type InvoicePdfData } from "@/lib/pdf/invoice-document";
 
+export const maxDuration = 30;
+
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { client } = await getPortalSession();

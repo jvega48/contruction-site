@@ -1,0 +1,40 @@
+import { resend } from "./resend";
+
+const FROM =
+  process.env.RESEND_FROM_EMAIL || "Ubices Construction <no-reply@ubicesconstruction.com>";
+
+export function adminNotificationRecipient() {
+  return process.env.ADMIN_NOTIFICATION_EMAIL || null;
+}
+
+export function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export async function sendEmail({
+  to,
+  subject,
+  html,
+}: {
+  to: string;
+  subject: string;
+  html: string;
+}) {
+  if (!resend) {
+    console.log(`[email:not-configured] to=${to} subject="${subject}"`);
+    return { skipped: true };
+  }
+
+  try {
+    await resend.emails.send({ from: FROM, to, subject, html });
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to send email:", error);
+    return { error: error instanceof Error ? error.message : "Failed to send email" };
+  }
+}

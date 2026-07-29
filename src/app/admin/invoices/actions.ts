@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { twilioClient } from "@/lib/twilio";
+import { escapeHtml, sendEmail } from "@/lib/email";
 import type { InvoiceStatus, InvoiceType, PaymentMethod } from "@/generated/prisma/enums";
 
 async function nextInvoiceNumber() {
@@ -85,9 +86,30 @@ export async function duplicateInvoice(invoiceId: string) {
 
 export async function updateInvoiceStatus(invoiceId: string, status: InvoiceStatus) {
   await getAdminSession();
-  await prisma.invoice.update({ where: { id: invoiceId }, data: { status } });
+  const invoice = await prisma.invoice.update({
+    where: { id: invoiceId },
+    data: { status },
+    include: { client: true },
+  });
   revalidatePath("/admin/invoices");
   revalidatePath(`/admin/invoices/${invoiceId}`);
+
+  if (status === "SENT") {
+    await sendEmail({
+      to: invoice.client.email,
+      subject: `Invoice ${invoice.number} from Ubices Construction`,
+      html: `
+        <p>Hi ${escapeHtml(invoice.client.contactName)},</p>
+        <p>A new invoice is ready for your review.</p>
+        <p><strong>Invoice:</strong> ${invoice.number}<br />
+        <strong>Total:</strong> $${Number(invoice.total).toLocaleString()}${
+          invoice.dueDate ? `<br /><strong>Due:</strong> ${invoice.dueDate.toLocaleDateString()}` : ""
+        }</p>
+        <p>Log in to your client portal to view the full invoice and make a payment.</p>
+      `,
+    });
+  }
+
   return { success: true };
 }
 
@@ -102,10 +124,13 @@ export async function recordPayment(formData: FormData) {
     return { error: "Enter a valid payment amount." };
   }
 
-  const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
+  const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId }, include: { client: true } });
   if (!invoice) {
     return { error: "Invoice not found." };
   }
+
+  const newAmountPaid = Number(invoice.amountPaid) + amount;
+  const newStatus = newAmountPaid >= Number(invoice.total) ? "PAID" : "PARTIAL";
 
   await prisma.$transaction([
     prisma.payment.create({
@@ -113,17 +138,24 @@ export async function recordPayment(formData: FormData) {
     }),
     prisma.invoice.update({
       where: { id: invoiceId },
-      data: {
-        amountPaid: Number(invoice.amountPaid) + amount,
-        status:
-          Number(invoice.amountPaid) + amount >= Number(invoice.total)
-            ? "PAID"
-            : "PARTIAL",
-      },
+      data: { amountPaid: newAmountPaid, status: newStatus },
     }),
   ]);
 
   revalidatePath(`/admin/invoices/${invoiceId}`);
+
+  if (newStatus === "PAID") {
+    await sendEmail({
+      to: invoice.client.email,
+      subject: `Payment received for invoice ${invoice.number}`,
+      html: `
+        <p>Hi ${escapeHtml(invoice.client.contactName)},</p>
+        <p>We've received your payment in full for invoice ${invoice.number}. Thank you!</p>
+        <p><strong>Total paid:</strong> $${newAmountPaid.toLocaleString()}</p>
+      `,
+    });
+  }
+
   return { success: true };
 }
 

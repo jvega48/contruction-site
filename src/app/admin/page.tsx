@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { ArrowRight, Banknote, FolderKanban, Receipt, UserPlus } from "lucide-react";
 import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { daysAgo } from "@/lib/date-utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Admin Overview" };
 export default async function AdminOverviewPage() {
   await getAdminSession();
 
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const thirtyDaysAgo = daysAgo(30);
 
   const [projects, invoices, newLeads, recentProjects, payments] = await Promise.all([
     prisma.project.findMany(),

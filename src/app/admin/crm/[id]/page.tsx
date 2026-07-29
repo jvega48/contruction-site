@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StageSelect } from "../stage-select";
 import { ActivityForm } from "./activity-form";
 import { EmailDrafter } from "./email-drafter";
+import { flags } from "@/lib/flags";
 
 export async function generateMetadata({
   params,
@@ -55,7 +56,7 @@ export default async function AdminClientDetailPage({
         </div>
       </div>
 
-      <EmailDrafter clientId={client.id} />
+      {flags.aiFeatures && <EmailDrafter clientId={client.id} />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card>

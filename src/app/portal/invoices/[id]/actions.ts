@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getPortalSession } from "@/lib/portal-auth";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { flags } from "@/lib/flags";
 
 export async function createInvoiceCheckout(invoiceId: string) {
   const { client } = await getPortalSession();
@@ -16,8 +17,8 @@ export async function createInvoiceCheckout(invoiceId: string) {
     return { error: "Invoice not found" };
   }
 
-  if (!stripe) {
-    return { error: "Online payments are not configured yet. Please contact your project manager." };
+  if (!flags.stripePayments || !stripe) {
+    return { error: "Online payments are not available right now. Please contact your project manager." };
   }
 
   const amountDue = Number(invoice.total) - Number(invoice.amountPaid);

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { InvoicePayButton } from "./pay-button";
+import { flags } from "@/lib/flags";
 
 export async function generateMetadata({
   params,
@@ -129,7 +130,9 @@ export default async function PortalInvoiceDetailPage({
         </Card>
       )}
 
-      {amountDue > 0 && <InvoicePayButton invoiceId={invoice.id} amountDue={amountDue} />}
+      {amountDue > 0 && flags.stripePayments && (
+        <InvoicePayButton invoiceId={invoice.id} amountDue={amountDue} />
+      )}
     </div>
   );
 }

@@ -3,38 +3,9 @@ services:
     build: .
     ports:
       - "3000:3000"
-    environment:
-      DATABASE_URL: postgresql://ubices:ubices@db:5432/ubices?schema=public
-      NEXT_PUBLIC_SITE_URL: http://localhost:3000
-      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
-      RESEND_API_KEY: ${RESEND_API_KEY}
-      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID}
-      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN}
-      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
-    depends_on:
-      db:
-        condition: service_healthy
-
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: ubices
-      POSTGRES_PASSWORD: ubices
-      POSTGRES_DB: ubices
-    ports:
-      - "5432:5432"
-    volumes:
-      - ubices_db_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ubices"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-volumes:
-  ubices_db_data:
+    # Reads DATABASE_URL, Supabase, Stripe, Resend, Twilio, and Anthropic
+    # vars from .env.local. This app targets a cloud Postgres provider
+    # (Neon, or Supabase's own Postgres) rather than a local Postgres
+    # container — there is no `db` service to run or manage here.
+    env_file:
+      - .env.local

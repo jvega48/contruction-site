@@ -2,12 +2,13 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { ProjectStatusSelect } from "./project-status-select";
 import { TaskBoard } from "./task-board";
 import { DailyLogForm } from "./daily-log-form";
 import { ChangeOrders } from "./change-orders";
 import { AiSummary } from "./ai-summary";
+import { flags } from "@/lib/flags";
 
 export async function generateMetadata({
   params,
@@ -66,7 +67,7 @@ export default async function AdminProjectDetailPage({
         <ProjectStatusSelect projectId={project.id} status={project.status} />
       </div>
 
-      <AiSummary projectId={project.id} />
+      {flags.aiFeatures && <AiSummary projectId={project.id} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>

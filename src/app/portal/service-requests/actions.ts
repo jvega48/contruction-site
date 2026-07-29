@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getPortalSession } from "@/lib/portal-auth";
 import { prisma } from "@/lib/prisma";
+import { adminNotificationRecipient, escapeHtml, sendEmail } from "@/lib/email";
 
 export async function submitServiceRequest(formData: FormData) {
   const { client } = await getPortalSession();
@@ -16,16 +17,33 @@ export async function submitServiceRequest(formData: FormData) {
     return { error: "Please fill in a subject and description." };
   }
 
+  const requestType = type === "WARRANTY" ? "WARRANTY" : "SERVICE";
+
   await prisma.serviceRequest.create({
     data: {
       clientId: client.id,
       projectId: projectId || null,
-      type: type === "WARRANTY" ? "WARRANTY" : "SERVICE",
+      type: requestType,
       subject,
       description,
     },
   });
 
   revalidatePath("/portal/service-requests");
+
+  const admin = adminNotificationRecipient();
+  if (admin) {
+    await sendEmail({
+      to: admin,
+      subject: `New ${requestType === "WARRANTY" ? "warranty" : "service"} request: ${subject}`,
+      html: `
+        <p><strong>Client:</strong> ${escapeHtml(client.contactName)}</p>
+        <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
+        <p><strong>Description:</strong></p>
+        <p>${escapeHtml(description).replace(/\n/g, "<br />")}</p>
+      `,
+    });
+  }
+
   return { success: true };
 }
