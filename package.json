@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "postinstall": "prisma generate",
     "setup": "node scripts/setup.mjs",
     "seed:auth": "node scripts/create-demo-users.mjs",
     "healthcheck": "node scripts/health-check.mjs",
