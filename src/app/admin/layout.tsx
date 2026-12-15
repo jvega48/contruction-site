@@ -15,13 +15,13 @@ export default async function AdminLayout({
         <AdminSidebar name={dbUser.fullName} role={dbUser.role} />
       </div>
 
-      <div className="flex min-h-screen flex-1 flex-col">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="flex h-16 items-center gap-4 border-b bg-card px-4 lg:hidden">
           <AdminMobileNav />
           <span className="font-semibold">Admin Console</span>
         </header>
 
-        <main className="flex-1 bg-muted/20 p-6 lg:p-10">{children}</main>
+        <main className="min-w-0 flex-1 bg-muted/20 p-4 sm:p-6 lg:p-10">{children}</main>
       </div>
     </div>
   );

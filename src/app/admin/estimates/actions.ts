@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { can } from "@/lib/invoicing/permissions";
+import { createDraftFromEstimate, InvoiceError } from "@/lib/invoicing/service";
 import { computeEstimateTotal } from "@/lib/estimate-math";
 import type { EstimateStatus } from "@/generated/prisma/enums";
 
@@ -67,40 +69,19 @@ export async function updateEstimateStatus(estimateId: string, status: EstimateS
 }
 
 export async function convertEstimateToInvoice(estimateId: string) {
-  await getAdminSession();
-
-  const estimate = await prisma.estimate.findUnique({ where: { id: estimateId } });
-  if (!estimate) {
-    return { error: "Estimate not found." };
+  const { dbUser } = await getAdminSession();
+  if (!can(dbUser.role, "invoices.edit")) {
+    return { error: "Your role is not allowed to create invoices." };
   }
-  if (estimate.status !== "APPROVED") {
-    return { error: "Only approved estimates can be converted to an invoice." };
+  let invoiceId: string;
+  try {
+    invoiceId = (await createDraftFromEstimate(estimateId, dbUser.id)).id;
+  } catch (e) {
+    if (e instanceof InvoiceError) return { error: e.message };
+    throw e;
   }
-
-  const count = await prisma.invoice.count();
-  const subtotal = Number(estimate.laborCost) + Number(estimate.materialCost) + Number(estimate.equipmentCost);
-  const taxAmount = Number(estimate.total) - subtotal + Number(estimate.discount);
-
-  const invoice = await prisma.invoice.create({
-    data: {
-      number: `INV-${2001 + count}`,
-      clientId: estimate.clientId,
-      projectId: estimate.projectId,
-      estimateId: estimate.id,
-      type: "FINAL",
-      status: "DRAFT",
-      lineItems: estimate.lineItems as never,
-      subtotal,
-      taxAmount: Math.max(0, taxAmount),
-      discount: estimate.discount,
-      total: estimate.total,
-      notes: estimate.notes,
-    },
-  });
-
-  await prisma.estimate.update({ where: { id: estimateId }, data: { status: "CONVERTED" } });
 
   revalidatePath("/admin/estimates");
   revalidatePath("/admin/invoices");
-  redirect(`/admin/invoices/${invoice.id}`);
+  redirect(`/admin/invoices/${invoiceId}/edit`);
 }

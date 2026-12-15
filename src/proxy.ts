@@ -1,11 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isAuthConfigured } from "@/lib/auth-config";
+import { devAdminEmail, isAuthConfigured } from "@/lib/auth-config";
 
 export async function proxy(request: NextRequest) {
   const isPortalRoute = request.nextUrl.pathname.startsWith("/portal");
   const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
   const isEmployeeRoute = request.nextUrl.pathname.startsWith("/employee");
+
+  // Local development sign-in (see devAdminEmail): the staff console only.
+  if (devAdminEmail() && isAdminRoute) {
+    return NextResponse.next({ request });
+  }
 
   if (!isAuthConfigured()) {
     const isAuthRoute =

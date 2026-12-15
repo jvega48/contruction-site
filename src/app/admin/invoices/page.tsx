@@ -1,68 +1,217 @@
 import Link from "next/link";
-import { Metadata } from "next";
-import { Plus } from "lucide-react";
-import { getAdminSession } from "@/lib/admin-auth";
+import type { Metadata } from "next";
+import { Copy, FileDown, Pencil, Plus, Search, Settings, Package, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import type { Prisma } from "@/generated/prisma/client";
+import { requireInvoicingPage } from "@/lib/invoicing/session";
+import { can } from "@/lib/invoicing/permissions";
+import { companyToday, effectiveStatus } from "@/lib/invoicing/service";
+import { formatCents, toCents } from "@/lib/invoicing/money";
+import { BtnLink, fmtDate, inputCls, StatusBadge, STATUS_LABEL, btn } from "@/components/invoicing/ui";
+import { ActionButton } from "@/components/invoicing/action-button";
+import { duplicateInvoiceAction } from "./actions";
 
 export const metadata: Metadata = { title: "Invoices" };
 
-const statusColor: Record<string, string> = {
-  DRAFT: "bg-muted text-muted-foreground",
-  SENT: "bg-secondary/15 text-secondary",
-  PARTIAL: "bg-secondary/15 text-secondary",
-  PAID: "bg-accent text-accent-foreground",
-  OVERDUE: "bg-destructive/10 text-destructive",
-  VOID: "bg-muted text-muted-foreground",
-};
+const FILTERS = ["ALL", "DRAFT", "SENT", "PARTIAL", "OVERDUE", "PAID", "VOID"] as const;
+type Filter = (typeof FILTERS)[number];
 
-export default async function AdminInvoicesPage() {
-  await getAdminSession();
+function statusWhere(filter: Filter, today: Date): Prisma.InvoiceWhereInput {
+  switch (filter) {
+    case "ALL":
+      return {};
+    case "OVERDUE":
+      return { OR: [{ status: "OVERDUE" }, { status: { in: ["SENT", "PARTIAL"] }, dueDate: { lt: today } }] };
+    case "SENT":
+    case "PARTIAL":
+      return { status: filter, OR: [{ dueDate: null }, { dueDate: { gte: today } }] };
+    default:
+      return { status: filter };
+  }
+}
 
-  const invoices = await prisma.invoice.findMany({
-    orderBy: { createdAt: "desc" },
-    include: { client: true },
-  });
+export default async function InvoicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string }>;
+}) {
+  const { dbUser } = await requireInvoicingPage("invoices.view");
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim();
+  const filter: Filter = (FILTERS as readonly string[]).includes(sp.status ?? "") ? (sp.status as Filter) : "ALL";
+  const today = companyToday();
+  const canEdit = can(dbUser.role, "invoices.edit");
+
+  const search: Prisma.InvoiceWhereInput = q
+    ? {
+        OR: [
+          { number: { contains: q, mode: "insensitive" } },
+          { projectName: { contains: q, mode: "insensitive" } },
+          { jobAddress: { contains: q, mode: "insensitive" } },
+          { poNumber: { contains: q, mode: "insensitive" } },
+          { client: { contactName: { contains: q, mode: "insensitive" } } },
+          { client: { companyName: { contains: q, mode: "insensitive" } } },
+        ],
+      }
+    : {};
+
+  const overdueWhere: Prisma.InvoiceWhereInput = {
+    OR: [{ status: "OVERDUE" }, { status: { in: ["SENT", "PARTIAL"] }, dueDate: { lt: today } }],
+  };
+  const [counts, overdueCount, issuedSums, invoices] = await Promise.all([
+    prisma.invoice.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.invoice.count({ where: overdueWhere }),
+    prisma.invoice.aggregate({
+      where: { status: { notIn: ["DRAFT", "VOID"] } },
+      _sum: { total: true, amountPaid: true },
+    }),
+    prisma.invoice.findMany({
+      where: { AND: [statusWhere(filter, today), search] },
+      include: { client: true },
+      orderBy: [{ invoiceDate: "desc" }, { createdAt: "desc" }],
+      take: 200,
+    }),
+  ]);
+
+  const count = (s: string) => counts.find((c) => c.status === s)?._count._all ?? 0;
+  const totalCount = counts.reduce((a, c) => a + c._count._all, 0);
+  const invoiced = toCents(issuedSums._sum.total?.toString() ?? "0");
+  const paid = toCents(issuedSums._sum.amountPaid?.toString() ?? "0");
+
+  const stats = [
+    { label: "Total invoices", value: String(totalCount), href: "?status=ALL" },
+    { label: "Drafts", value: String(count("DRAFT")), href: "?status=DRAFT" },
+    { label: "Sent", value: String(count("SENT") + count("PARTIAL")), href: "?status=SENT" },
+    { label: "Paid", value: String(count("PAID")), href: "?status=PAID" },
+    { label: "Overdue", value: String(overdueCount), href: "?status=OVERDUE", alert: overdueCount > 0 },
+    { label: "Total invoiced", value: formatCents(invoiced) },
+    { label: "Total paid", value: formatCents(paid) },
+    { label: "Outstanding", value: formatCents(invoiced - paid), strong: true },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Invoices</h1>
-          <p className="text-muted-foreground">Create, send, and track invoice payments.</p>
+          <p className="text-muted-foreground">Create, send and track invoices.</p>
         </div>
-        <Button nativeButton={false} render={<Link href="/admin/invoices/new" />}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          New Invoice
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <BtnLink href="/admin/customers" variant="outline"><Users /> Customers</BtnLink>
+          <BtnLink href="/admin/invoices/catalog" variant="outline"><Package /> Catalog</BtnLink>
+          {can(dbUser.role, "settings.edit") && (
+            <BtnLink href="/admin/invoices/settings" variant="outline"><Settings /> Settings</BtnLink>
+          )}
+          {canEdit && (
+            <BtnLink href="/admin/invoices/new" variant="primary" className="px-5"><Plus /> New invoice</BtnLink>
+          )}
+        </div>
       </div>
 
-      {invoices.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-muted-foreground">No invoices yet.</CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-2">
-          {invoices.map((invoice) => (
-            <Link
-              key={invoice.id}
-              href={`/admin/invoices/${invoice.id}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-4 hover:bg-muted/50"
-            >
-              <div>
-                <p className="font-medium">{invoice.number}</p>
-                <p className="text-xs text-muted-foreground">{invoice.client.contactName}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="font-semibold">${Number(invoice.total).toLocaleString()}</span>
-                <Badge className={statusColor[invoice.status]}>{invoice.status}</Badge>
-              </div>
-            </Link>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {stats.map((s) => {
+          const body = (
+            <>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{s.label}</p>
+              <p className={`mt-1 text-xl font-bold sm:text-2xl ${s.alert ? "text-red-600" : ""} ${s.strong ? "text-secondary" : ""}`}>{s.value}</p>
+            </>
+          );
+          return s.href ? (
+            <Link key={s.label} href={s.href} className="rounded-xl border bg-card p-4 transition-colors hover:border-secondary">{body}</Link>
+          ) : (
+            <div key={s.label} className="rounded-xl border bg-card p-4">{body}</div>
+          );
+        })}
+      </div>
+      <p className="-mt-3 text-xs text-muted-foreground">Totals include finalised invoices only (not drafts or void).</p>
+
+      <form className="flex flex-col gap-2 sm:flex-row" role="search">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input name="q" defaultValue={q} placeholder="Search by invoice #, customer, project, address or PO" className={`${inputCls} pl-9`} aria-label="Search invoices" />
+        </div>
+        <select name="status" defaultValue={filter} className={`${inputCls} sm:w-48`} aria-label="Filter by status">
+          {FILTERS.map((f) => (
+            <option key={f} value={f}>{f === "ALL" ? "All statuses" : STATUS_LABEL[f]}</option>
           ))}
+        </select>
+        <button className={btn("dark")} type="submit">Search</button>
+      </form>
+
+      {invoices.length === 0 ? (
+        <div className="rounded-xl border border-dashed p-10 text-center">
+          <p className="font-medium">{q || filter !== "ALL" ? "No invoices match." : "No invoices yet."}</p>
+          {canEdit && !q && filter === "ALL" && (
+            <BtnLink href="/admin/invoices/new" variant="primary" className="mt-4"><Plus /> Create the first invoice</BtnLink>
+          )}
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="hidden gap-4 border-b bg-muted/40 px-4 py-2 text-xs font-medium uppercase text-muted-foreground lg:flex">
+            <div className="grid flex-1 grid-cols-[8rem_minmax(0,1fr)_6.5rem_7.5rem_7.5rem_7.5rem_7rem] gap-4">
+              <span>Invoice</span><span>Customer / project</span><span>Date</span><span>Due</span><span className="text-right">Total</span><span className="text-right">Balance</span><span>Status</span>
+            </div>
+            <span className="w-[13.5rem]">Actions</span>
+          </div>
+          <ul className="divide-y">
+            {invoices.map((inv) => {
+              const status = effectiveStatus(inv);
+              const balance = toCents(inv.total.toString()) - toCents(inv.amountPaid.toString());
+              const customer = inv.client.companyName && inv.client.customerType === "BUSINESS" ? inv.client.companyName : inv.client.contactName;
+              return (
+                <li key={inv.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
+                  <Link href={`/admin/invoices/${inv.id}`} className="min-w-0 flex-1">
+                    {/* phone / tablet */}
+                    <div className="space-y-1 lg:hidden">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-secondary">{inv.number}</span>
+                        <StatusBadge status={status} />
+                      </div>
+                      <p className="truncate font-medium">
+                        {customer}
+                        {inv.projectName && <span className="font-normal text-muted-foreground"> · {inv.projectName}</span>}
+                      </p>
+                      <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>{fmtDate(inv.invoiceDate)}</span>
+                        <span>{inv.dueDate ? `Due ${fmtDate(inv.dueDate)}` : "No due date"}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Total <strong>{formatCents(toCents(inv.total.toString()))}</strong></span>
+                        <span>{status === "VOID" ? "" : <>Balance <strong>{formatCents(balance)}</strong></>}</span>
+                      </div>
+                    </div>
+                    {/* desktop */}
+                    <div className="hidden items-center gap-4 lg:grid lg:grid-cols-[8rem_minmax(0,1fr)_6.5rem_7.5rem_7.5rem_7.5rem_7rem]">
+                      <span className="font-semibold text-secondary">{inv.number}</span>
+                      <span className="truncate">
+                        <span className="font-medium">{customer}</span>
+                        {inv.projectName && <span className="text-muted-foreground"> · {inv.projectName}</span>}
+                      </span>
+                      <span className="text-sm text-muted-foreground">{fmtDate(inv.invoiceDate)}</span>
+                      <span className="text-sm text-muted-foreground">{inv.dueDate ? `Due ${fmtDate(inv.dueDate)}` : "No due date"}</span>
+                      <span className="text-right text-sm tabular-nums">{formatCents(toCents(inv.total.toString()))}</span>
+                      <span className="text-right text-sm font-semibold tabular-nums">{status === "VOID" ? "—" : formatCents(balance)}</span>
+                      <span><StatusBadge status={status} /></span>
+                    </div>
+                  </Link>
+                  <div className="flex flex-wrap gap-2 lg:w-[13.5rem] lg:justify-end">
+                    {inv.status === "DRAFT" && canEdit && (
+                      <BtnLink href={`/admin/invoices/${inv.id}/edit`} variant="outline" className="min-h-10"><Pencil /> Edit</BtnLink>
+                    )}
+                    <a href={`/admin/invoices/${inv.id}/pdf?download=1`} className={btn("outline", "min-h-10")}><FileDown /> PDF</a>
+                    {canEdit && (
+                      <ActionButton action={duplicateInvoiceAction.bind(null, inv.id)} className="min-h-10" pendingLabel="Copying…">
+                        <Copy /> Duplicate
+                      </ActionButton>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
+      {invoices.length === 200 && <p className="text-sm text-muted-foreground">Showing the 200 most recent. Search to narrow down.</p>}
     </div>
   );
 }

@@ -33,7 +33,7 @@ export default async function PortalInvoiceDetailPage({
   const { client } = await getPortalSession();
 
   const invoice = await prisma.invoice.findFirst({
-    where: { id, clientId: client.id },
+    where: { id, clientId: client.id, status: { not: "DRAFT" } },
     include: { project: true, payments: { orderBy: { paidAt: "desc" } } },
   });
 
@@ -48,7 +48,7 @@ export default async function PortalInvoiceDetailPage({
     <div className="mx-auto max-w-3xl space-y-6">
       {paid === "true" && (
         <div className="rounded-lg bg-accent px-4 py-3 text-sm text-accent-foreground">
-          Payment received — thank you!
+          Thank you. Your payment is being processed. This invoice will show it once the payment is confirmed.
         </div>
       )}
 

@@ -45,3 +45,6 @@ next-env.d.ts
 
 # local MCP tool cache
 .token-savior-cache.json
+
+# local invoice photo storage (next dev only)
+/.data

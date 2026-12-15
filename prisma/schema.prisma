@@ -1,4 +1,4 @@
-// Ubices Construction — core data model
+// JLRR Construction — core data model
 // Auth identity lives in Supabase auth.users; User.id mirrors that UUID (see supabase auth trigger).
 
 generator client {
@@ -71,6 +71,27 @@ enum PaymentMethod {
   CREDIT_CARD
   CASH
   CHECK
+  BANK_TRANSFER
+  OTHER
+}
+
+enum CustomerType {
+  INDIVIDUAL
+  BUSINESS
+}
+
+/// What a line on an invoice is for; drives the materials/labor/equipment/other subtotals.
+enum InvoiceLineKind {
+  MATERIAL
+  LABOR
+  EQUIPMENT
+  OTHER
+}
+
+enum DiscountType {
+  NONE
+  AMOUNT
+  PERCENT
 }
 
 enum EstimateStatus {
@@ -106,43 +127,52 @@ enum ServiceRequestStatus {
 }
 
 model User {
-  id          String   @id @default(uuid())
-  authId      String?  @unique // Supabase auth.users.id, linked on first login
-  email       String   @unique
-  fullName    String
-  phone       String?
-  role        Role     @default(EMPLOYEE)
-  avatarUrl   String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(uuid())
+  authId    String?  @unique // Supabase auth.users.id, linked on first login
+  email     String   @unique
+  fullName  String
+  phone     String?
+  role      Role     @default(EMPLOYEE)
+  avatarUrl String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  employee       Employee?
-  clientProfile  Client?               @relation("ClientUser")
-  assignedTasks  Task[]                @relation("TaskAssignee")
-  projectsManaged Project[]            @relation("ProjectManager")
-  documentsUploaded Document[]         @relation("DocumentUploader")
-  sentMessages   Message[]             @relation("MessageSender")
-  notifications  Notification[]
-  auditLogs      AuditLog[]
-  crmActivities  CrmActivity[]
-  timeEntries    TimeEntry[]
+  employee          Employee?
+  clientProfile     Client?        @relation("ClientUser")
+  assignedTasks     Task[]         @relation("TaskAssignee")
+  projectsManaged   Project[]      @relation("ProjectManager")
+  documentsUploaded Document[]     @relation("DocumentUploader")
+  sentMessages      Message[]      @relation("MessageSender")
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  crmActivities     CrmActivity[]
+  timeEntries       TimeEntry[]
+
+  invoicesCreated  Invoice[]           @relation("InvoiceCreatedBy")
+  invoicesUpdated  Invoice[]           @relation("InvoiceUpdatedBy")
+  invoiceEvents    InvoiceEvent[]
+  invoiceUploads   InvoiceAttachment[]
+  paymentsRecorded Payment[]           @relation("PaymentRecordedBy")
 }
 
 model Client {
-  id            String    @id @default(uuid())
-  userId        String?   @unique
-  user          User?     @relation("ClientUser", fields: [userId], references: [id])
-  companyName   String?
-  contactName   String
-  email         String
-  phone         String?
-  address       String?
-  stage         LeadStage @default(NEW_LEAD)
-  source        String?
-  notes         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id             String       @id @default(uuid())
+  userId         String?      @unique
+  user           User?        @relation("ClientUser", fields: [userId], references: [id])
+  companyName    String?
+  contactName    String
+  email          String?
+  phone          String?
+  address        String? // billing address
+  customerType   CustomerType @default(INDIVIDUAL)
+  serviceAddress String? // default job / service address
+  customerRef    String?
+  stage          LeadStage    @default(NEW_LEAD)
+  source         String?
+  notes          String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   projects        Project[]
   invoices        Invoice[]
@@ -154,15 +184,15 @@ model Client {
 }
 
 model CrmActivity {
-  id        String   @id @default(uuid())
-  clientId  String
-  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id])
-  type      String   // call, email, meeting, note, follow_up
-  notes     String?
+  id         String   @id @default(uuid())
+  clientId   String
+  client     Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  type       String // call, email, meeting, note, follow_up
+  notes      String?
   occurredAt DateTime @default(now())
-  createdAt DateTime @default(now())
+  createdAt  DateTime @default(now())
 }
 
 model Project {
@@ -231,51 +261,197 @@ model ChangeOrder {
 }
 
 model Estimate {
-  id          String         @id @default(uuid())
-  number      String         @unique
-  clientId    String
-  client      Client         @relation(fields: [clientId], references: [id])
-  projectId   String?
-  project     Project?       @relation(fields: [projectId], references: [id])
-  status      EstimateStatus @default(DRAFT)
-  lineItems   Json
-  laborCost   Decimal        @default(0) @db.Decimal(14, 2)
-  materialCost Decimal       @default(0) @db.Decimal(14, 2)
-  equipmentCost Decimal      @default(0) @db.Decimal(14, 2)
-  taxRate     Decimal        @default(0) @db.Decimal(5, 2)
-  discount    Decimal        @default(0) @db.Decimal(14, 2)
-  marginPct   Decimal        @default(0) @db.Decimal(5, 2)
-  total       Decimal        @db.Decimal(14, 2)
-  notes       String?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  id            String         @id @default(uuid())
+  number        String         @unique
+  clientId      String
+  client        Client         @relation(fields: [clientId], references: [id])
+  projectId     String?
+  project       Project?       @relation(fields: [projectId], references: [id])
+  status        EstimateStatus @default(DRAFT)
+  lineItems     Json
+  laborCost     Decimal        @default(0) @db.Decimal(14, 2)
+  materialCost  Decimal        @default(0) @db.Decimal(14, 2)
+  equipmentCost Decimal        @default(0) @db.Decimal(14, 2)
+  taxRate       Decimal        @default(0) @db.Decimal(5, 2)
+  discount      Decimal        @default(0) @db.Decimal(14, 2)
+  marginPct     Decimal        @default(0) @db.Decimal(5, 2)
+  total         Decimal        @db.Decimal(14, 2)
+  notes         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
-  invoice     Invoice?
+  invoice Invoice?
 }
 
 model Invoice {
-  id          String        @id @default(uuid())
-  number      String        @unique
-  clientId    String
-  client      Client        @relation(fields: [clientId], references: [id])
-  projectId   String?
-  project     Project?      @relation(fields: [projectId], references: [id])
-  estimateId  String?       @unique
-  estimate    Estimate?     @relation(fields: [estimateId], references: [id])
-  type        InvoiceType   @default(DRAFT)
-  status      InvoiceStatus @default(DRAFT)
-  lineItems   Json
-  subtotal    Decimal       @db.Decimal(14, 2)
-  taxAmount   Decimal       @default(0) @db.Decimal(14, 2)
-  discount    Decimal       @default(0) @db.Decimal(14, 2)
-  total       Decimal       @db.Decimal(14, 2)
-  amountPaid  Decimal       @default(0) @db.Decimal(14, 2)
-  dueDate     DateTime?
-  notes       String?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id         String        @id @default(uuid())
+  number     String        @unique
+  clientId   String
+  client     Client        @relation(fields: [clientId], references: [id])
+  projectId  String?
+  project    Project?      @relation(fields: [projectId], references: [id])
+  estimateId String?       @unique
+  estimate   Estimate?     @relation(fields: [estimateId], references: [id])
+  type       InvoiceType   @default(DRAFT)
+  status     InvoiceStatus @default(DRAFT)
+  lineItems  Json
+  subtotal   Decimal       @db.Decimal(14, 2)
+  taxAmount  Decimal       @default(0) @db.Decimal(14, 2)
+  discount   Decimal       @default(0) @db.Decimal(14, 2)
+  total      Decimal       @db.Decimal(14, 2)
+  amountPaid Decimal       @default(0) @db.Decimal(14, 2)
+  dueDate    DateTime?
+  notes      String? // customer-facing notes, printed on the invoice
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  branchId            String?
+  branch              CompanyBranch? @relation(fields: [branchId], references: [id])
+  invoiceDate         DateTime       @default(now())
+  projectName         String?
+  jobAddress          String?
+  poNumber            String?
+  internalNotes       String? // never printed or shown to the customer
+  paymentInstructions String?
+  terms               String?
+  taxEnabled          Boolean        @default(false)
+  taxRate             Decimal        @default(0) @db.Decimal(6, 3) // percent, e.g. 7.750
+  discountType        DiscountType   @default(NONE)
+  discountValue       Decimal        @default(0) @db.Decimal(14, 4) // dollars or percent
+  materialsSubtotal   Decimal        @default(0) @db.Decimal(14, 2)
+  laborSubtotal       Decimal        @default(0) @db.Decimal(14, 2)
+  equipmentSubtotal   Decimal        @default(0) @db.Decimal(14, 2)
+  otherSubtotal       Decimal        @default(0) @db.Decimal(14, 2)
+  taxableSubtotal     Decimal        @default(0) @db.Decimal(14, 2)
+  issuedAt            DateTime?
+  issuedSnapshot      Json? // the invoice exactly as issued; the PDF of an issued invoice is drawn from this
+  voidedAt            DateTime?
+  voidReason          String?
+  shareToken          String?        @unique
+  revisionOfId        String?
+  revisionOf          Invoice?       @relation("InvoiceRevision", fields: [revisionOfId], references: [id])
+  revisions           Invoice[]      @relation("InvoiceRevision")
+  createdById         String?
+  createdBy           User?          @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
+  updatedById         String?
+  updatedBy           User?          @relation("InvoiceUpdatedBy", fields: [updatedById], references: [id])
 
   payments    Payment[]
+  items       InvoiceLineItem[]
+  attachments InvoiceAttachment[]
+  events      InvoiceEvent[]
+
+  @@index([clientId])
+  @@index([status])
+  @@index([invoiceDate])
+}
+
+/// A company location that issues invoices. Its details print on the invoice.
+model CompanyBranch {
+  id          String   @id @default(uuid())
+  name        String
+  companyName String
+  address     String
+  phone       String?
+  email       String?
+  licenseInfo String?
+  otherInfo   String?
+  logoPath    String? // storage path of the logo image
+  isDefault   Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  invoices Invoice[]
+}
+
+/// Reusable billing prices. Lines copy these values, so editing the catalog never changes existing invoices.
+model CatalogItem {
+  id          String          @id @default(uuid())
+  name        String
+  description String?
+  kind        InvoiceLineKind @default(MATERIAL)
+  unit        String
+  unitPrice   Decimal         @db.Decimal(14, 4)
+  category    String?
+  sku         String?
+  active      Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  lines InvoiceLineItem[]
+
+  @@index([name])
+}
+
+model InvoiceLineItem {
+  id            String          @id @default(uuid())
+  invoiceId     String
+  invoice       Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  position      Int
+  kind          InvoiceLineKind @default(MATERIAL)
+  material      String
+  description   String?
+  quantity      Decimal         @db.Decimal(14, 3)
+  unit          String
+  unitPrice     Decimal         @db.Decimal(14, 4)
+  lineTotal     Decimal         @db.Decimal(14, 2)
+  taxable       Boolean         @default(false)
+  catalogItemId String?
+  catalogItem   CatalogItem?    @relation(fields: [catalogItemId], references: [id], onDelete: SetNull)
+
+  attachments InvoiceAttachment[]
+
+  @@index([invoiceId, position])
+}
+
+/// A photo or document attached to an invoice. The file lives in storage; only its path is kept here.
+model InvoiceAttachment {
+  id            String           @id @default(uuid())
+  invoiceId     String
+  invoice       Invoice          @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  storagePath   String           @unique
+  fileName      String
+  contentType   String
+  sizeBytes     Int
+  width         Int?
+  height        Int?
+  caption       String?
+  showOnInvoice Boolean          @default(false) // false = internal only, never on the customer PDF
+  position      Int              @default(0)
+  lineItemId    String?
+  lineItem      InvoiceLineItem? @relation(fields: [lineItemId], references: [id], onDelete: SetNull)
+  uploadedById  String?
+  uploadedBy    User?            @relation(fields: [uploadedById], references: [id])
+  createdAt     DateTime         @default(now())
+
+  @@index([invoiceId])
+}
+
+/// Audit trail: every status change, payment, edit and share of an invoice.
+model InvoiceEvent {
+  id         String         @id @default(uuid())
+  invoiceId  String
+  invoice    Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  type       String
+  fromStatus InvoiceStatus?
+  toStatus   InvoiceStatus?
+  message    String?
+  metadata   Json?
+  userId     String?
+  user       User?          @relation(fields: [userId], references: [id])
+  createdAt  DateTime       @default(now())
+
+  @@index([invoiceId, createdAt])
+}
+
+/// Invoice numbering. The next number is taken with a single atomic UPDATE, so two people never get the same number.
+model InvoiceCounter {
+  id         String   @id
+  prefix     String
+  nextNumber Int
+  padding    Int      @default(4)
+  updatedAt  DateTime @updatedAt
 }
 
 model Payment {
@@ -287,16 +463,22 @@ model Payment {
   reference String?
   paidAt    DateTime      @default(now())
   createdAt DateTime      @default(now())
+
+  notes          String?
+  recordedById   String?
+  recordedBy     User?     @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
+  reversedAt     DateTime? // a mistaken payment is reversed, never deleted
+  reversalReason String?
 }
 
 model Employee {
-  id           String    @id @default(uuid())
-  userId       String    @unique
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title        String?
-  hourlyRate   Decimal?  @db.Decimal(10, 2)
-  hireDate     DateTime?
-  createdAt    DateTime  @default(now())
+  id         String    @id @default(uuid())
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String?
+  hourlyRate Decimal?  @db.Decimal(10, 2)
+  hireDate   DateTime?
+  createdAt  DateTime  @default(now())
 
   timeEntries      TimeEntry[]
   schedules        Schedule[]
@@ -305,43 +487,43 @@ model Employee {
 }
 
 model TimeEntry {
-  id          String    @id @default(uuid())
-  employeeId  String
-  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  userId      String
-  user        User      @relation(fields: [userId], references: [id])
-  clockIn     DateTime
-  clockOut    DateTime?
-  gpsInLat    Float?
-  gpsInLng    Float?
-  gpsOutLat   Float?
-  gpsOutLng   Float?
-  createdAt   DateTime  @default(now())
+  id         String    @id @default(uuid())
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  clockIn    DateTime
+  clockOut   DateTime?
+  gpsInLat   Float?
+  gpsInLng   Float?
+  gpsOutLat  Float?
+  gpsOutLng  Float?
+  createdAt  DateTime  @default(now())
 }
 
 model Schedule {
-  id          String    @id @default(uuid())
+  id          String     @id @default(uuid())
   projectId   String
-  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   employeeId  String?
-  employee    Employee? @relation(fields: [employeeId], references: [id])
+  employee    Employee?  @relation(fields: [employeeId], references: [id])
   equipmentId String?
   equipment   Equipment? @relation(fields: [equipmentId], references: [id])
   startsAt    DateTime
   endsAt      DateTime
   notes       String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime   @default(now())
 }
 
 model SafetyChecklist {
-  id           String   @id @default(uuid())
-  projectId    String
-  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  employeeId   String
-  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  items        Json
-  notes        String?
-  submittedAt  DateTime @default(now())
+  id          String   @id @default(uuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  items       Json
+  notes       String?
+  submittedAt DateTime @default(now())
 }
 
 model TimeOffRequest {
@@ -365,7 +547,7 @@ model Equipment {
   status        String        @default("available")
   createdAt     DateTime      @default(now())
 
-  schedules     Schedule[]
+  schedules Schedule[]
 }
 
 model Material {
@@ -384,7 +566,7 @@ model Material {
 model Document {
   id           String   @id @default(uuid())
   name         String
-  category     String   // contract, blueprint, permit, photo, video, invoice, safety
+  category     String // contract, blueprint, permit, photo, video, invoice, safety
   url          String
   version      Int      @default(1)
   projectId    String?
@@ -397,14 +579,14 @@ model Document {
 }
 
 model Message {
-  id         String   @id @default(uuid())
-  senderId   String
-  sender     User     @relation("MessageSender", fields: [senderId], references: [id])
-  clientId   String?
-  client     Client?  @relation(fields: [clientId], references: [id])
-  projectId  String?
-  body       String
-  createdAt  DateTime @default(now())
+  id        String   @id @default(uuid())
+  senderId  String
+  sender    User     @relation("MessageSender", fields: [senderId], references: [id])
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id])
+  projectId String?
+  body      String
+  createdAt DateTime @default(now())
 }
 
 model ServiceRequest {
@@ -432,18 +614,18 @@ model Notification {
 }
 
 model BlogPost {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   title       String
-  slug        String   @unique
+  slug        String    @unique
   excerpt     String?
   content     String
   coverImage  String?
   category    String?
   tags        String[]
-  published   Boolean  @default(false)
+  published   Boolean   @default(false)
   publishedAt DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 model Testimonial {
@@ -458,18 +640,18 @@ model Testimonial {
 }
 
 model PortfolioProject {
-  id           String   @id @default(uuid())
-  title        String
-  slug         String   @unique
-  category     String   // residential, commercial, industrial, remodeling
-  heroImage    String
-  gallery      String[]
-  description  String
-  budget       Decimal? @db.Decimal(14, 2)
-  timeline     String?
+  id            String   @id @default(uuid())
+  title         String
+  slug          String   @unique
+  category      String // residential, commercial, industrial, remodeling
+  heroImage     String
+  gallery       String[]
+  description   String
+  budget        Decimal? @db.Decimal(14, 2)
+  timeline      String?
   materialsUsed String[]
-  clientQuote  String?
-  createdAt    DateTime @default(now())
+  clientQuote   String?
+  createdAt     DateTime @default(now())
 }
 
 model AuditLog {

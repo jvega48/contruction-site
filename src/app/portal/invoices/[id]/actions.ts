@@ -10,7 +10,7 @@ export async function createInvoiceCheckout(invoiceId: string) {
   const { client } = await getPortalSession();
 
   const invoice = await prisma.invoice.findFirst({
-    where: { id: invoiceId, clientId: client.id },
+    where: { id: invoiceId, clientId: client.id, status: { notIn: ["DRAFT", "VOID", "PAID"] } },
   });
 
   if (!invoice) {

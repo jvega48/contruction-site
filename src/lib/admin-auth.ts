@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
-import { isAuthConfigured } from "@/lib/auth-config";
+import { devAdminEmail, isAuthConfigured } from "@/lib/auth-config";
 import { prisma } from "@/lib/prisma";
 import { requireAal2 } from "@/lib/mfa";
 
@@ -21,6 +21,15 @@ const STAFF_ROLES = [
  * and User.id (the Prisma PK used by every relation) never changes.
  */
 export const getAdminSession = cache(async () => {
+  const devEmail = devAdminEmail();
+  if (devEmail) {
+    const dbUser = await prisma.user.findUnique({ where: { email: devEmail } });
+    if (!dbUser || !STAFF_ROLES.includes(dbUser.role)) {
+      throw new Error(`DEV_ADMIN_EMAIL ${devEmail} is not a staff user in the database.`);
+    }
+    return { authUser: { id: `dev:${dbUser.id}`, email: dbUser.email }, dbUser };
+  }
+
   if (!isAuthConfigured()) {
     redirect("/auth/not-configured");
   }

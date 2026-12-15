@@ -2,188 +2,199 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
-import { twilioClient } from "@/lib/twilio";
-import { escapeHtml, sendEmail } from "@/lib/email";
-import type { InvoiceStatus, InvoiceType, PaymentMethod } from "@/generated/prisma/enums";
+import { escapeHtml, isEmailConfigured, sendEmail } from "@/lib/email";
+import { ForbiddenError } from "@/lib/invoicing/permissions";
+import { requireInvoicing } from "@/lib/invoicing/session";
+import { renderInvoicePdf } from "@/lib/invoicing/render";
+import { removeFile } from "@/lib/invoicing/storage";
+import { formatCents, toCents } from "@/lib/invoicing/money";
+import {
+  createDraft,
+  createShareLink,
+  deleteDraft,
+  duplicateInvoice,
+  InvoiceError,
+  issueInvoice,
+  recordEvent,
+  recordPayment,
+  reversePayment,
+  reviseInvoice,
+  revokeShareLink,
+  saveDraft,
+  voidInvoice,
+} from "@/lib/invoicing/service";
 
-async function nextInvoiceNumber() {
-  const count = await prisma.invoice.count();
-  return `INV-${2001 + count}`;
-}
+export type ActionResult = { error?: string; ok?: boolean; savedAt?: string; url?: string };
 
-export async function createInvoice(formData: FormData) {
-  await getAdminSession();
-
-  const clientId = formData.get("clientId") as string;
-  const lineItemsRaw = formData.get("lineItems") as string;
-  const subtotal = Number(formData.get("subtotal") || 0);
-  const taxAmount = Number(formData.get("taxAmount") || 0);
-  const discount = Number(formData.get("discount") || 0);
-
-  if (!clientId) {
-    return { error: "Client is required." };
-  }
-
-  let lineItems: unknown;
+/** Turns expected problems into a message for the form; anything else is a real error. */
+async function run(fn: () => Promise<ActionResult | void>): Promise<ActionResult> {
   try {
-    lineItems = JSON.parse(lineItemsRaw || "[]");
-  } catch {
-    lineItems = [];
+    return (await fn()) ?? { ok: true };
+  } catch (e) {
+    if (e instanceof InvoiceError || e instanceof ForbiddenError) return { error: e.message };
+    throw e;
   }
+}
 
-  const total = Math.max(0, subtotal + taxAmount - discount);
-  const dueDate = formData.get("dueDate") as string;
-
-  const invoice = await prisma.invoice.create({
-    data: {
-      number: await nextInvoiceNumber(),
-      clientId,
-      projectId: (formData.get("projectId") as string) || null,
-      type: (formData.get("type") as InvoiceType) || "DRAFT",
-      lineItems: lineItems as never,
-      subtotal,
-      taxAmount,
-      discount,
-      total,
-      dueDate: dueDate ? new Date(dueDate) : null,
-      notes: (formData.get("notes") as string) || null,
-    },
-  });
-
+function refresh(id?: string) {
   revalidatePath("/admin/invoices");
-  redirect(`/admin/invoices/${invoice.id}`);
+  if (id) revalidatePath(`/admin/invoices/${id}`);
 }
 
-export async function duplicateInvoice(invoiceId: string) {
-  await getAdminSession();
-
-  const source = await prisma.invoice.findUnique({ where: { id: invoiceId } });
-  if (!source) {
-    return { error: "Invoice not found." };
-  }
-
-  const invoice = await prisma.invoice.create({
-    data: {
-      number: await nextInvoiceNumber(),
-      clientId: source.clientId,
-      projectId: source.projectId,
-      type: source.type,
-      status: "DRAFT",
-      lineItems: source.lineItems as never,
-      subtotal: source.subtotal,
-      taxAmount: source.taxAmount,
-      discount: source.discount,
-      total: source.total,
-      notes: source.notes,
-    },
+export async function createInvoiceDraft(input: { clientId: string; branchId: string | null }): Promise<ActionResult> {
+  let id = "";
+  const result = await run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.edit");
+    id = (await createDraft({ ...input, userId: dbUser.id })).id;
   });
-
-  revalidatePath("/admin/invoices");
-  redirect(`/admin/invoices/${invoice.id}`);
+  if (result.error) return result;
+  refresh();
+  redirect(`/admin/invoices/${id}/edit`);
 }
 
-export async function updateInvoiceStatus(invoiceId: string, status: InvoiceStatus) {
-  await getAdminSession();
-  const invoice = await prisma.invoice.update({
-    where: { id: invoiceId },
-    data: { status },
-    include: { client: true },
+export async function saveInvoiceDraft(id: string, input: unknown): Promise<ActionResult> {
+  return run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.edit");
+    const saved = await saveDraft(id, input, dbUser.id);
+    refresh(id);
+    return { ok: true, savedAt: saved.updatedAt.toISOString() };
   });
-  revalidatePath("/admin/invoices");
-  revalidatePath(`/admin/invoices/${invoiceId}`);
-
-  if (status === "SENT") {
-    await sendEmail({
-      to: invoice.client.email,
-      subject: `Invoice ${invoice.number} from JLRR Construction`,
-      html: `
-        <p>Hi ${escapeHtml(invoice.client.contactName)},</p>
-        <p>A new invoice is ready for your review.</p>
-        <p><strong>Invoice:</strong> ${invoice.number}<br />
-        <strong>Total:</strong> $${Number(invoice.total).toLocaleString()}${
-          invoice.dueDate ? `<br /><strong>Due:</strong> ${invoice.dueDate.toLocaleDateString()}` : ""
-        }</p>
-        <p>Log in to your client portal to view the full invoice and make a payment.</p>
-      `,
-    });
-  }
-
-  return { success: true };
 }
 
-export async function recordPayment(formData: FormData) {
-  await getAdminSession();
-
-  const invoiceId = formData.get("invoiceId") as string;
-  const amount = Number(formData.get("amount"));
-  const method = formData.get("method") as PaymentMethod;
-
-  if (!invoiceId || Number.isNaN(amount) || amount <= 0) {
-    return { error: "Enter a valid payment amount." };
-  }
-
-  const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId }, include: { client: true } });
-  if (!invoice) {
-    return { error: "Invoice not found." };
-  }
-
-  const newAmountPaid = Number(invoice.amountPaid) + amount;
-  const newStatus = newAmountPaid >= Number(invoice.total) ? "PAID" : "PARTIAL";
-
-  await prisma.$transaction([
-    prisma.payment.create({
-      data: { invoiceId, amount, method, reference: (formData.get("reference") as string) || null },
-    }),
-    prisma.invoice.update({
-      where: { id: invoiceId },
-      data: { amountPaid: newAmountPaid, status: newStatus },
-    }),
-  ]);
-
-  revalidatePath(`/admin/invoices/${invoiceId}`);
-
-  if (newStatus === "PAID") {
-    await sendEmail({
-      to: invoice.client.email,
-      subject: `Payment received for invoice ${invoice.number}`,
-      html: `
-        <p>Hi ${escapeHtml(invoice.client.contactName)},</p>
-        <p>We've received your payment in full for invoice ${invoice.number}. Thank you!</p>
-        <p><strong>Total paid:</strong> $${newAmountPaid.toLocaleString()}</p>
-      `,
-    });
-  }
-
-  return { success: true };
+/** Saves the latest edits, then finalises: the invoice is locked and marked sent. */
+export async function finalizeInvoice(id: string, input: unknown): Promise<ActionResult> {
+  return run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.edit");
+    await saveDraft(id, input, dbUser.id);
+    await issueInvoice(id, dbUser.id);
+    refresh(id);
+    return { ok: true, url: `/admin/invoices/${id}` };
+  });
 }
 
-export async function sendSmsReminder(invoiceId: string) {
-  await getAdminSession();
+export async function deleteInvoiceDraft(id: string): Promise<ActionResult> {
+  const result = await run(async () => {
+    await requireInvoicing("invoices.edit");
+    const paths = await deleteDraft(id);
+    await Promise.allSettled(paths.map((p) => removeFile(p)));
+  });
+  if (result.error) return result;
+  refresh();
+  redirect("/admin/invoices");
+}
 
-  if (!twilioClient) {
-    return { error: "SMS reminders are not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER." };
-  }
+export async function recordInvoicePayment(id: string, input: unknown): Promise<ActionResult> {
+  return run(async () => {
+    const { dbUser } = await requireInvoicing("payments.record");
+    await recordPayment(id, input, dbUser.id);
+    refresh(id);
+  });
+}
 
-  const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId }, include: { client: true } });
-  if (!invoice) {
-    return { error: "Invoice not found." };
-  }
-  if (!invoice.client.phone) {
-    return { error: "This client has no phone number on file." };
-  }
+export async function reverseInvoicePayment(paymentId: string, reason: string): Promise<ActionResult> {
+  return run(async () => {
+    const { dbUser } = await requireInvoicing("payments.record");
+    const invoiceId = await reversePayment(paymentId, reason, dbUser.id);
+    refresh(invoiceId);
+  });
+}
 
-  const amountDue = Number(invoice.total) - Number(invoice.amountPaid);
+export async function voidInvoiceAction(id: string, reason: string, confirmNumber: string): Promise<ActionResult> {
+  return run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.void");
+    const inv = await prisma.invoice.findUnique({ where: { id }, select: { number: true } });
+    if (!inv) throw new InvoiceError("Invoice not found.");
+    if (confirmNumber.trim() !== inv.number) {
+      throw new InvoiceError(`Type the invoice number (${inv.number}) to confirm.`);
+    }
+    await voidInvoice(id, reason, dbUser.id);
+    refresh(id);
+  });
+}
 
-  try {
-    await twilioClient.messages.create({
-      to: invoice.client.phone,
-      from: process.env.TWILIO_FROM_NUMBER,
-      body: `JLRR Construction: Invoice ${invoice.number} for $${amountDue.toLocaleString()} is ${invoice.status === "OVERDUE" ? "overdue" : "due"}. Please contact us to arrange payment.`,
+export async function duplicateInvoiceAction(id: string): Promise<ActionResult> {
+  let newId = "";
+  const result = await run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.edit");
+    newId = (await duplicateInvoice(id, dbUser.id)).id;
+  });
+  if (result.error) return result;
+  refresh();
+  redirect(`/admin/invoices/${newId}/edit`);
+}
+
+export async function reviseInvoiceAction(id: string): Promise<ActionResult> {
+  let newId = "";
+  const result = await run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.edit");
+    newId = (await reviseInvoice(id, dbUser.id)).id;
+  });
+  if (result.error) return result;
+  refresh(id);
+  redirect(`/admin/invoices/${newId}/edit`);
+}
+
+export async function createShareLinkAction(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.edit");
+    const token = await createShareLink(id, dbUser.id);
+    refresh(id);
+    return { ok: true, url: `/i/${token}` };
+  });
+}
+
+export async function revokeShareLinkAction(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.edit");
+    await revokeShareLink(id, dbUser.id);
+    refresh(id);
+  });
+}
+
+/** Records that the invoice was printed or shared from the device (for the history). */
+export async function logInvoiceShared(
+  id: string,
+  how: "printed" | "shared_from_device" | "link_copied",
+): Promise<ActionResult> {
+  return run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.view");
+    await recordEvent(id, dbUser.id, how);
+  });
+}
+
+/** Emails the PDF. Only available when Resend is configured; never pretends to send. */
+export async function emailInvoiceAction(id: string, input: { to: string; message: string }): Promise<ActionResult> {
+  return run(async () => {
+    const { dbUser } = await requireInvoicing("invoices.edit");
+    if (!isEmailConfigured()) {
+      throw new InvoiceError("Email is not configured, so this invoice cannot be emailed from the app.");
+    }
+    const to = input.to.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new InvoiceError("Enter a valid email address.");
+    const rendered = await renderInvoicePdf(id);
+    if (!rendered) throw new InvoiceError("Invoice not found.");
+    const { invoice, view, buffer } = rendered;
+    if (invoice.status === "DRAFT" || invoice.status === "VOID") {
+      throw new InvoiceError("Only a finalised invoice can be emailed.");
+    }
+    const companyName = view.branch?.companyName ?? "JLRR Construction";
+    const balance = toCents(invoice.total.toString()) - toCents(invoice.amountPaid.toString());
+    const intro = input.message.trim()
+      ? `<p>${escapeHtml(input.message.trim()).replace(/\n/g, "<br>")}</p>`
+      : `<p>Please find invoice ${escapeHtml(invoice.number)} attached.</p>`;
+    const contact = [view.branch?.phone, view.branch?.email].filter(Boolean).map((v) => escapeHtml(v!)).join("<br>");
+    const result = await sendEmail({
+      to,
+      subject: `Invoice ${invoice.number} from ${companyName}`,
+      html: `${intro}<p>Invoice: <strong>${escapeHtml(invoice.number)}</strong><br>Balance due: <strong>${formatCents(balance)}</strong></p><p>${escapeHtml(companyName)}${contact ? `<br>${contact}` : ""}</p>`,
+      replyTo: view.branch?.email ?? undefined,
+      attachments: [{ filename: `${invoice.number}.pdf`, content: Buffer.from(buffer) }],
     });
-    return { success: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Failed to send SMS." };
-  }
+    if (!("success" in result)) {
+      throw new InvoiceError(`The email was not sent${"error" in result && result.error ? `: ${result.error}` : "."}`);
+    }
+    await recordEvent(id, dbUser.id, "emailed", `Emailed to ${to}`);
+    refresh(id);
+  });
 }

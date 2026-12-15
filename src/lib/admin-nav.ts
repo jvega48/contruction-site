@@ -14,6 +14,7 @@ import {
   Settings,
   Search,
   ShieldCheck,
+  Contact,
 } from "lucide-react";
 
 export const adminNav = [
@@ -22,6 +23,7 @@ export const adminNav = [
   { label: "Projects", href: "/admin/projects", icon: FolderKanban },
   { label: "Estimates", href: "/admin/estimates", icon: ClipboardList },
   { label: "Invoices", href: "/admin/invoices", icon: Receipt },
+  { label: "Customers", href: "/admin/customers", icon: Contact },
   { label: "Employees", href: "/admin/employees", icon: UserCog },
   { label: "Equipment", href: "/admin/equipment", icon: Truck },
   { label: "Inventory", href: "/admin/inventory", icon: Package },

@@ -86,7 +86,7 @@ export async function respondToEstimate(estimateId: string, approve: boolean, si
     await sendEmail({
       to: admin,
       subject: `Estimate ${estimate.number} ${approve ? "approved" : "rejected"} by ${client.contactName}`,
-      replyTo: client.email,
+      replyTo: client.email ?? undefined,
       html: `
         <p><strong>${escapeHtml(client.contactName)}</strong> has ${approve ? "approved" : "rejected"} estimate ${estimate.number}.</p>
         ${signatureUrl ? `<p><a href="${signatureUrl}">View signature</a></p>` : ""}

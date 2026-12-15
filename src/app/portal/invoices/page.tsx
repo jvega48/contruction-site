@@ -20,7 +20,7 @@ export default async function PortalInvoicesPage() {
   const { client } = await getPortalSession();
 
   const invoices = await prisma.invoice.findMany({
-    where: { clientId: client.id },
+    where: { clientId: client.id, status: { not: "DRAFT" } },
     orderBy: { createdAt: "desc" },
   });
 

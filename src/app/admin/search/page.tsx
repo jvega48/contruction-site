@@ -58,7 +58,7 @@ export default async function AdminSearchPage({
       {clients.length > 0 && (
         <ResultSection title="Clients">
           {clients.map((c) => (
-            <ResultRow key={c.id} href={`/admin/crm/${c.id}`} primary={c.contactName} secondary={c.companyName ?? c.email} />
+            <ResultRow key={c.id} href={`/admin/crm/${c.id}`} primary={c.contactName} secondary={c.companyName ?? c.email ?? undefined} />
           ))}
         </ResultSection>
       )}

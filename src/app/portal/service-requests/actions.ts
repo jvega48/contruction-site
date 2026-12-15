@@ -36,7 +36,7 @@ export async function submitServiceRequest(formData: FormData) {
     await sendEmail({
       to: admin,
       subject: `New ${requestType === "WARRANTY" ? "warranty" : "service"} request: ${subject}`,
-      replyTo: client.email,
+      replyTo: client.email ?? undefined,
       html: `
         <p><strong>Client:</strong> ${escapeHtml(client.contactName)}</p>
         <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>

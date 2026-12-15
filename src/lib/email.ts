@@ -32,10 +32,12 @@ export async function sendEmail({
   subject,
   html,
   replyTo,
+  attachments,
 }: {
   to: string;
   subject: string;
   html: string;
+  attachments?: { filename: string; content: Buffer }[];
   /** Where replies go. Defaults to the official company inbox. */
   replyTo?: string;
 }) {
@@ -45,7 +47,7 @@ export async function sendEmail({
   }
 
   try {
-    await resend.emails.send({ from: FROM, to, subject, html, replyTo: replyTo ?? company.email });
+    await resend.emails.send({ from: FROM, to, subject, html, replyTo: replyTo ?? company.email, attachments });
     return { success: true };
   } catch (error) {
     console.error("Failed to send email:", error);

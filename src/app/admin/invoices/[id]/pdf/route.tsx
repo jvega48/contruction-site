@@ -1,47 +1,26 @@
-import { renderToBuffer } from "@react-pdf/renderer";
-import { notFound } from "next/navigation";
-import { getAdminSession } from "@/lib/admin-auth";
-import { prisma } from "@/lib/prisma";
-import { InvoiceDocument, type InvoicePdfData } from "@/lib/pdf/invoice-document";
+import { renderInvoicePdf } from "@/lib/invoicing/render";
+import { recordEvent } from "@/lib/invoicing/service";
+import { requireInvoicingPage } from "@/lib/invoicing/session";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+/** Staff copy of the customer PDF. `?download=1` downloads instead of opening inline. */
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await getAdminSession();
+  const { dbUser } = await requireInvoicingPage("invoices.view");
+  const rendered = await renderInvoicePdf(id);
+  if (!rendered) return new Response("Not found", { status: 404 });
 
-  const invoice = await prisma.invoice.findUnique({
-    where: { id },
-    include: { client: true, project: true },
-  });
+  const download = new URL(request.url).searchParams.get("download") === "1";
+  if (download) await recordEvent(id, dbUser.id, "pdf_downloaded");
 
-  if (!invoice) {
-    notFound();
-  }
-
-  const data: InvoicePdfData = {
-    number: invoice.number,
-    status: invoice.status,
-    type: invoice.type,
-    clientName: invoice.client.contactName,
-    clientCompany: invoice.client.companyName,
-    projectName: invoice.project?.name ?? null,
-    lineItems: Array.isArray(invoice.lineItems) ? (invoice.lineItems as never) : [],
-    subtotal: Number(invoice.subtotal),
-    taxAmount: Number(invoice.taxAmount),
-    discount: Number(invoice.discount),
-    total: Number(invoice.total),
-    amountPaid: Number(invoice.amountPaid),
-    dueDate: invoice.dueDate?.toLocaleDateString() ?? null,
-    notes: invoice.notes,
-  };
-
-  const buffer = await renderToBuffer(<InvoiceDocument invoice={data} />);
-
-  return new Response(new Uint8Array(buffer), {
+  return new Response(new Uint8Array(rendered.buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${invoice.number}.pdf"`,
+      "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${rendered.invoice.number}.pdf"`,
+      "Cache-Control": "private, no-store",
+      "X-Robots-Tag": "noindex",
+      ...(rendered.missingPhotos ? { "X-Missing-Photos": String(rendered.missingPhotos) } : {}),
     },
   });
 }
