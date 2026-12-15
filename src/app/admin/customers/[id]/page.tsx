@@ -7,7 +7,7 @@ import { requireInvoicingPage } from "@/lib/invoicing/session";
 import { can } from "@/lib/invoicing/permissions";
 import { effectiveStatus } from "@/lib/invoicing/service";
 import { formatCents, toCents } from "@/lib/invoicing/money";
-import { BtnLink, fmtDate, PAYMENT_METHOD_LABEL, Panel, StatusBadge } from "@/components/invoicing/ui";
+import { BtnLink, DemoBadge, isDemoEmail, fmtDate, PAYMENT_METHOD_LABEL, Panel, StatusBadge } from "@/components/invoicing/ui";
 import { EditCustomer } from "./edit-customer";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -43,7 +43,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{name}</h1>
+          <h1 className="text-2xl font-bold">{name}{isDemoEmail(c.email) && <DemoBadge />}</h1>
           <p className="text-muted-foreground">{c.customerType === "BUSINESS" ? `Business · contact ${c.contactName}` : "Individual"}</p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -10,7 +10,7 @@ import { storageDriver } from "@/lib/invoicing/storage";
 import { formatCents, formatQuantity, formatUnitPrice, toCents } from "@/lib/invoicing/money";
 import { isEmailConfigured } from "@/lib/email";
 import { ActionButton } from "@/components/invoicing/action-button";
-import { BtnLink, btn, fmtDate, fmtDateTime, KIND_LABEL, PAYMENT_METHOD_LABEL, Panel, StatusBadge, Notice } from "@/components/invoicing/ui";
+import { BtnLink, DemoBadge, isDemoEmail, btn, fmtDate, fmtDateTime, KIND_LABEL, PAYMENT_METHOD_LABEL, Panel, StatusBadge, Notice } from "@/components/invoicing/ui";
 import { duplicateInvoiceAction, reviseInvoiceAction } from "../actions";
 import { PhotoManager } from "./edit/photos";
 import { RecordPayment, ReversePayment } from "./payments";
@@ -90,6 +90,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold">{inv.number}</h1>
             <StatusBadge status={status} />
+            {isDemoEmail(c.email) && <DemoBadge />}
           </div>
           <p className="text-muted-foreground">
             <Link href={`/admin/customers/${c.id}`} className="font-medium text-foreground hover:text-secondary">

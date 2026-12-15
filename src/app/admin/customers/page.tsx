@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireInvoicingPage } from "@/lib/invoicing/session";
 import { can } from "@/lib/invoicing/permissions";
 import { formatCents, toCents } from "@/lib/invoicing/money";
-import { btn, BtnLink, inputCls } from "@/components/invoicing/ui";
+import { btn, BtnLink, DemoBadge, inputCls, isDemoEmail } from "@/components/invoicing/ui";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -58,7 +58,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               <li key={c.id}>
                 <Link href={`/admin/customers/${c.id}`} className="flex flex-wrap items-center justify-between gap-2 p-4 hover:bg-muted/50">
                   <span>
-                    <span className="block font-semibold">{c.customerType === "BUSINESS" && c.companyName ? c.companyName : c.contactName}</span>
+                    <span className="block font-semibold">{c.customerType === "BUSINESS" && c.companyName ? c.companyName : c.contactName}{isDemoEmail(c.email) && <DemoBadge />}</span>
                     <span className="block text-sm text-muted-foreground">
                       {[c.customerType === "BUSINESS" ? c.contactName : c.companyName, c.phone, c.email].filter(Boolean).join(" · ") || "No contact details"}
                     </span>

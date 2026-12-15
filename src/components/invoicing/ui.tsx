@@ -121,6 +121,26 @@ const STATUS_CLS: Record<string, string> = {
   VOID: "bg-slate-200 text-slate-500 line-through dark:bg-slate-800 dark:text-slate-400",
 };
 
+/**
+ * Template demo records use reserved example domains (RFC 2606), which can
+ * never belong to a real customer. They are labelled so staff never mistake
+ * them for real customers or real money.
+ */
+export function isDemoEmail(email: string | null | undefined) {
+  return Boolean(email && /(^|[@.])example\.(com|org|net)$/i.test(email.trim()));
+}
+
+export function DemoBadge() {
+  return (
+    <span
+      title="Template demo record, not a real customer or real money"
+      className="ml-2 inline-flex items-center rounded-full border border-dashed border-amber-500 px-2 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-amber-700"
+    >
+      Demo
+    </span>
+  );
+}
+
 export function StatusBadge({ status }: { status: string }) {
   return (
     <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", STATUS_CLS[status])}>

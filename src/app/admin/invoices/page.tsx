@@ -7,7 +7,7 @@ import { requireInvoicingPage } from "@/lib/invoicing/session";
 import { can } from "@/lib/invoicing/permissions";
 import { companyToday, effectiveStatus } from "@/lib/invoicing/service";
 import { formatCents, toCents } from "@/lib/invoicing/money";
-import { BtnLink, fmtDate, inputCls, StatusBadge, STATUS_LABEL, btn } from "@/components/invoicing/ui";
+import { BtnLink, DemoBadge, isDemoEmail, fmtDate, inputCls, StatusBadge, STATUS_LABEL, btn } from "@/components/invoicing/ui";
 import { ActionButton } from "@/components/invoicing/action-button";
 import { duplicateInvoiceAction } from "./actions";
 
@@ -169,6 +169,7 @@ export default async function InvoicesPage({
                       </div>
                       <p className="truncate font-medium">
                         {customer}
+                        {isDemoEmail(inv.client.email) && <DemoBadge />}
                         {inv.projectName && <span className="font-normal text-muted-foreground"> · {inv.projectName}</span>}
                       </p>
                       <div className="flex justify-between text-sm text-muted-foreground">
@@ -184,7 +185,8 @@ export default async function InvoicesPage({
                     <div className="hidden items-center gap-4 lg:grid lg:grid-cols-[8rem_minmax(0,1fr)_6.5rem_7.5rem_7.5rem_7.5rem_7rem]">
                       <span className="font-semibold text-secondary">{inv.number}</span>
                       <span className="truncate">
-                        <span className="font-medium">{customer}</span>
+                        <span className="font-medium">{customer}
+                        {isDemoEmail(inv.client.email) && <DemoBadge />}</span>
                         {inv.projectName && <span className="text-muted-foreground"> · {inv.projectName}</span>}
                       </span>
                       <span className="text-sm text-muted-foreground">{fmtDate(inv.invoiceDate)}</span>
