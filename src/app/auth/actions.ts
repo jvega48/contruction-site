@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { absoluteUrl } from "@/lib/site";
 
 export async function login(formData: FormData) {
   const supabase = await createClient();
@@ -25,6 +26,9 @@ export async function signup(formData: FormData) {
     email: formData.get("email") as string,
     password: formData.get("password") as string,
     options: {
+      // Confirmation link lands on the callback, which exchanges the code
+      // for a session. Must be listed in Supabase > Auth > URL Configuration.
+      emailRedirectTo: absoluteUrl("/auth/callback"),
       data: {
         full_name: formData.get("fullName") as string,
       },
@@ -44,7 +48,9 @@ export async function requestPasswordReset(formData: FormData) {
   const { error } = await supabase.auth.resetPasswordForEmail(
     formData.get("email") as string,
     {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/update-password`,
+      // The callback exchanges the recovery code for a session first;
+      // without that, /auth/update-password has no session to update.
+      redirectTo: absoluteUrl("/auth/callback?redirectTo=/auth/update-password"),
     }
   );
 
@@ -61,7 +67,7 @@ export async function loginWithOAuth(provider: "google" | "azure") {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+      redirectTo: absoluteUrl("/auth/callback"),
     },
   });
 

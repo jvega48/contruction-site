@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Sign In | Ubices Construction",
+  title: "Sign In",
 };
 
 export default async function LoginPage({
@@ -22,7 +22,7 @@ export default async function LoginPage({
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Welcome back</CardTitle>
-          <CardDescription>Sign in to your Ubices Construction account</CardDescription>
+          <CardDescription>Sign in to your JLRR Construction account</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (

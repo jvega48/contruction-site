@@ -39,6 +39,7 @@ export async function submitApplication(
     await sendEmail({
       to: admin,
       subject: `New job application: ${position} — ${name}`,
+      replyTo: email,
       html: `
         <h2>New job application</h2>
         <p><strong>Name:</strong> ${escapeHtml(name)}</p>

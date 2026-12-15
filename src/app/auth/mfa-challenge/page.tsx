@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { safeRedirectPath } from "@/lib/site";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChallengeForm } from "./challenge-form";
 
 export const metadata: Metadata = {
-  title: "Two-Factor Authentication | Ubices Construction",
+  title: "Two-Factor Authentication",
 };
 
 export default async function MfaChallengePage({
@@ -13,7 +14,7 @@ export default async function MfaChallengePage({
 }: {
   searchParams: Promise<{ redirectTo?: string }>;
 }) {
-  const { redirectTo } = await searchParams;
+  const redirectTo = safeRedirectPath((await searchParams).redirectTo);
   const supabase = await createClient();
 
   const {
@@ -28,7 +29,7 @@ export default async function MfaChallengePage({
   const factor = factorsData?.totp?.find((f) => f.status === "verified");
 
   if (!factor) {
-    redirect(redirectTo || "/portal");
+    redirect(redirectTo);
   }
 
   return (
@@ -39,7 +40,7 @@ export default async function MfaChallengePage({
           <CardDescription>Enter the code from your authenticator app</CardDescription>
         </CardHeader>
         <CardContent>
-          <ChallengeForm factorId={factor.id} redirectTo={redirectTo || "/portal"} />
+          <ChallengeForm factorId={factor.id} redirectTo={redirectTo} />
         </CardContent>
       </Card>
     </div>

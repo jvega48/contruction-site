@@ -1,10 +1,16 @@
 import { resend } from "./resend";
+import { company } from "./nav";
 
 const FROM =
-  process.env.RESEND_FROM_EMAIL || "Ubices Construction <no-reply@ubicesconstruction.com>";
+  process.env.RESEND_FROM_EMAIL || `${company.name} <${company.email}>`;
 
+/**
+ * Inbox that receives contact-form, job-application, estimate-response and
+ * service-request notifications. Defaults to the official company address
+ * (info@jlrrconstruction.com); ADMIN_NOTIFICATION_EMAIL overrides it.
+ */
 export function adminNotificationRecipient() {
-  return process.env.ADMIN_NOTIFICATION_EMAIL || null;
+  return process.env.ADMIN_NOTIFICATION_EMAIL || company.email;
 }
 
 export function escapeHtml(value: string) {
@@ -20,10 +26,13 @@ export async function sendEmail({
   to,
   subject,
   html,
+  replyTo,
 }: {
   to: string;
   subject: string;
   html: string;
+  /** Where replies go. Defaults to the official company inbox. */
+  replyTo?: string;
 }) {
   if (!resend) {
     console.log(`[email:not-configured] to=${to} subject="${subject}"`);
@@ -31,7 +40,7 @@ export async function sendEmail({
   }
 
   try {
-    await resend.emails.send({ from: FROM, to, subject, html });
+    await resend.emails.send({ from: FROM, to, subject, html, replyTo: replyTo ?? company.email });
     return { success: true };
   } catch (error) {
     console.error("Failed to send email:", error);

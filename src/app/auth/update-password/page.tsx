@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Update Password | Ubices Construction",
+  title: "Update Password",
 };
 
 async function updatePassword(formData: FormData) {

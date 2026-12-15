@@ -6,7 +6,7 @@ const featured = [
   { icon: Home, title: "Residential Construction", description: "Custom homes built to last, from foundation to finish." },
   { icon: Building2, title: "Commercial Construction", description: "Office, retail, and industrial builds delivered on schedule." },
   { icon: Hammer, title: "Remodeling & Renovations", description: "Kitchens, bathrooms, and whole-home transformations." },
-  { icon: Wrench, title: "Plumbing & HVAC", description: "Licensed mechanical trades for new builds and retrofits." },
+  { icon: Wrench, title: "Plumbing & HVAC", description: "Mechanical trades for new builds and retrofits." },
   { icon: Zap, title: "Electrical", description: "Code-compliant wiring, panels, and lighting design." },
   { icon: PaintBucket, title: "Interior & Exterior Finish", description: "Painting, flooring, and finish carpentry done right." },
 ];

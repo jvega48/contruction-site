@@ -26,6 +26,7 @@ import { services } from "@/lib/nav";
 
 export const metadata: Metadata = {
   title: "Services",
+  alternates: { canonical: "/services" },
   description:
     "Full-service construction: residential, commercial, remodeling, roofing, concrete, framing, and more.",
 };
@@ -62,7 +63,7 @@ const descriptions: Record<(typeof services)[number], string> = {
   Framing: "Precision wood and steel framing for new construction and additions.",
   Drywall: "Hanging, taping, and finishing for smooth, paint-ready walls.",
   Painting: "Interior and exterior painting with premium, long-lasting finishes.",
-  Plumbing: "Licensed plumbing installation and repair for new builds and retrofits.",
+  Plumbing: "Plumbing installation and repair for new builds and retrofits.",
   Electrical: "Code-compliant wiring, panel upgrades, and lighting design.",
   HVAC: "Heating, ventilation, and air conditioning installation and service.",
   Excavation: "Site prep, grading, and excavation for foundations and utilities.",
@@ -108,7 +109,7 @@ export default function ServicesPage() {
       <div className="mt-20 rounded-2xl bg-primary px-8 py-14 text-center text-primary-foreground">
         <h2 className="text-3xl font-bold">Ready to start your project?</h2>
         <p className="mx-auto mt-3 max-w-xl text-primary-foreground/80">
-          Get a free estimate from our team within one business day.
+          Tell us about your project and request an estimate.
         </p>
         <Button
           size="lg"

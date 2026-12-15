@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { SwaggerUiClient } from "./swagger-ui-client";
 
 export const metadata: Metadata = {
-  title: "API Documentation | Ubices Construction",
+  title: "API Documentation",
 };
 
 export default function ApiDocsPage() {

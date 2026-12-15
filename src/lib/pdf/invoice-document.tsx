@@ -31,7 +31,7 @@ export function InvoiceDocument({ invoice }: { invoice: InvoicePdfData }) {
             <View style={styles.logoBox}>
               <Text style={styles.logoText}>U</Text>
             </View>
-            <Text style={styles.companyName}>Ubices Construction</Text>
+            <Text style={styles.companyName}>JLRR Construction</Text>
             <Text style={styles.muted}>Building Excellence. Delivering Quality.</Text>
           </View>
           <View>

@@ -3,10 +3,10 @@ import { NextResponse } from "next/server";
 const spec = {
   openapi: "3.0.3",
   info: {
-    title: "Ubices Construction API",
+    title: "JLRR Construction API",
     version: "1.0.0",
     description:
-      "Internal REST API for Ubices Construction. Authenticate with an active Supabase session cookie (staff role required).",
+      "Internal REST API for JLRR Construction. Authenticate with an active Supabase session cookie (staff role required).",
   },
   servers: [{ url: "/api/v1" }],
   paths: {

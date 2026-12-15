@@ -44,7 +44,13 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isAuthRoute = request.nextUrl.pathname.startsWith("/auth");
+  // Only the signed-out entry pages bounce a signed-in user to /portal.
+  // /auth/callback, /auth/confirm, /auth/update-password and
+  // /auth/mfa-challenge must stay reachable with a session: password
+  // recovery and the MFA step-up both run on an already signed-in user.
+  const isSignedOutOnlyPage = ["/auth/login", "/auth/signup", "/auth/reset-password"].includes(
+    request.nextUrl.pathname
+  );
 
   if (!user && (isPortalRoute || isAdminRoute || isEmployeeRoute)) {
     const redirectUrl = new URL("/auth/login", request.url);
@@ -52,7 +58,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (user && isAuthRoute) {
+  if (user && isSignedOutOnlyPage) {
     return NextResponse.redirect(new URL("/portal", request.url));
   }
 

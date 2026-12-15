@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Sign-In Not Configured | Ubices Construction",
+  title: "Sign-In Not Configured",
 };
 
 export default function AuthNotConfiguredPage() {

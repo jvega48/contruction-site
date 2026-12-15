@@ -2,30 +2,6 @@ import { Star } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 
-const demoTestimonials = [
-  {
-    quote:
-      "Ubices Construction rebuilt our office space on time and under budget. Communication was excellent from day one.",
-    name: "Sarah Mitchell",
-    company: "Mitchell & Co. Law",
-    rating: 5,
-  },
-  {
-    quote:
-      "Our custom home came out better than we imagined. The crew was professional and kept us updated every step.",
-    name: "David Chen",
-    company: "Homeowner, Aspen Ridge",
-    rating: 5,
-  },
-  {
-    quote:
-      "Best general contractor we've worked with on warehouse retrofits. Safety-first culture and great craftsmanship.",
-    name: "Maria Lopez",
-    company: "Riverside Logistics",
-    rating: 5,
-  },
-];
-
 async function getTestimonials() {
   try {
     const testimonials = await prisma.testimonial.findMany({
@@ -33,7 +9,6 @@ async function getTestimonials() {
       orderBy: { createdAt: "desc" },
       take: 3,
     });
-    if (testimonials.length === 0) return demoTestimonials;
     return testimonials.map((t) => ({
       quote: t.quote,
       name: t.name,
@@ -41,12 +16,14 @@ async function getTestimonials() {
       rating: t.rating,
     }));
   } catch {
-    return demoTestimonials;
+    return [];
   }
 }
 
 export async function Testimonials() {
   const testimonials = await getTestimonials();
+  // Only real testimonials entered in the admin CMS are shown.
+  if (testimonials.length === 0) return null;
 
   return (
     <section className="bg-primary py-20 text-primary-foreground">

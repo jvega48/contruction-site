@@ -14,9 +14,9 @@ export function PortalSidebar({ name, email }: { name: string; email: string }) 
     <aside className="flex h-full w-64 shrink-0 flex-col border-r bg-card">
       <div className="flex h-16 items-center gap-2 border-b px-5 font-bold">
         <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          U
+          J
         </span>
-        Ubices Construction
+        JLRR Construction
       </div>
 
       <nav className="flex-1 space-y-1 p-3">

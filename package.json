@@ -12,6 +12,7 @@
     "setup": "node scripts/setup.mjs",
     "seed:auth": "node scripts/create-demo-users.mjs",
     "healthcheck": "node scripts/health-check.mjs",
+    "check:domain": "node scripts/check-domain.mjs",
     "deploy": "npm run setup && npm run build && npm start"
   },
   "dependencies": {

@@ -17,7 +17,7 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2 font-bold">
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            U
+            J
           </span>
           <span className="hidden text-lg sm:inline">{company.name}</span>
         </Link>
@@ -39,7 +39,7 @@ export function Header() {
 
         <div className="hidden items-center gap-3 lg:flex">
           <a
-            href={`tel:${company.phone.replace(/[^\d+]/g, "")}`}
+            href={company.phoneHref}
             className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
             <Phone className="h-4 w-4" />

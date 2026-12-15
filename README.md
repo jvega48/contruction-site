@@ -1,4 +1,4 @@
-# Ubices Construction
+# JLRR Construction
 
 A full construction-management SaaS platform: marketing site, client
 portal, admin dashboard (CRM, project management, estimating, invoicing,
@@ -116,6 +116,8 @@ Useful scripts:
 1. **Create a Neon database** at [neon.tech](https://neon.tech) — copy the **pooled** connection string (hostname contains `-pooler`).
 2. **Create a Supabase project** at [supabase.com](https://supabase.com) — copy the Project URL, anon key, and service_role key from **Project Settings → API**. Create a public storage bucket named `documents` (**Storage → New bucket**).
 3. **Deploy to Vercel:** import the repo, set the environment variables from the table below in **Project Settings → Environment Variables**, deploy.
+**Custom domain (jlrrconstruction.com), DNS, Supabase URLs and email:** follow [`docs/CUSTOM-DOMAIN.md`](./docs/CUSTOM-DOMAIN.md). Run `npm run check:domain` before and after DNS changes.
+
 4. **Run setup once against the production database:** locally, point `.env.local` at the production `DATABASE_URL` and Supabase project, then run `npm run setup` (or run `npx prisma db push` + `npx prisma db seed` directly) to create the schema and seed demo data.
 
 No Dockerfile changes are needed to deploy elsewhere that runs a Node.js

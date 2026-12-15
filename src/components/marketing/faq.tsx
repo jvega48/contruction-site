@@ -7,24 +7,20 @@ import {
 
 const faqs = [
   {
-    question: "What areas do you serve?",
-    answer: "We serve the greater Denver metro area, including Boulder, Aurora, and surrounding counties.",
+    question: "What kinds of projects do you take on?",
+    answer: "Residential and commercial construction, including new builds, remodels, and renovations. Tell us about your project and we'll let you know how we can help.",
   },
   {
-    question: "Are you licensed and insured?",
-    answer: "Yes. Ubices Construction is fully licensed, bonded, and insured for residential and commercial work in Colorado.",
+    question: "Do you serve my area?",
+    answer: "We're based in Anaheim, California. Contact us with your project location and we'll confirm.",
+  },
+  {
+    question: "How do I request an estimate?",
+    answer: "Use the contact form, email info@jlrrconstruction.com, or call 714-659-7600, and include as much detail about your project as you can.",
   },
   {
     question: "How long does a typical remodel take?",
-    answer: "Most single-room remodels take 3-6 weeks; whole-home renovations typically run 3-6 months depending on scope.",
-  },
-  {
-    question: "Do you provide free estimates?",
-    answer: "Yes, initial consultations and estimates are free. Submit a quote request and a project manager will follow up within one business day.",
-  },
-  {
-    question: "Can I finance my project?",
-    answer: "We work with several financing partners and can walk you through options during your estimate consultation.",
+    answer: "It depends on scope. We'll give you a timeline for your specific project with your estimate.",
   },
 ];
 

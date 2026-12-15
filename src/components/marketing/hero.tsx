@@ -15,17 +15,12 @@ export function Hero() {
       />
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 py-24 sm:px-6 lg:grid-cols-2 lg:py-32 lg:px-8">
         <div className="flex flex-col justify-center gap-6">
-          <span className="inline-flex w-fit items-center rounded-full bg-secondary/15 px-3 py-1 text-sm font-medium text-secondary">
-            Licensed &amp; Insured General Contractor
-          </span>
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
             {company.tagline}
           </h1>
           <p className="max-w-xl text-lg text-primary-foreground/80">
-            Ubices Construction delivers residential and commercial projects
-            on time and on budget — from ground-up builds to full-scale
-            remodels — backed by a team that treats every job site like it&apos;s
-            our own.
+            JLRR Construction handles residential and commercial projects, from
+            ground-up builds to full-scale remodels and renovations.
           </p>
           <div className="flex flex-wrap gap-4">
             <Button
@@ -39,7 +34,7 @@ export function Hero() {
               size="lg"
               variant="outline"
               className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10"
-              nativeButton={false} render={<a href={`tel:${company.phone.replace(/[^\d+]/g, "")}`} />}
+              nativeButton={false} render={<a href={company.phoneHref} />}
             >
               <Phone className="mr-2 h-4 w-4" />
               Call Now

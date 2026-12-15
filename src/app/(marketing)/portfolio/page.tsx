@@ -1,9 +1,11 @@
 import { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { PortfolioGrid, demoProjects, type Project } from "./portfolio-grid";
+import Link from "next/link";
+import { PortfolioGrid, type Project } from "./portfolio-grid";
 
 export const metadata: Metadata = {
   title: "Portfolio",
+  alternates: { canonical: "/portfolio" },
   description: "Browse completed residential, commercial, industrial, and remodeling projects.",
 };
 
@@ -17,7 +19,6 @@ const categoryLabel: Record<string, Project["category"]> = {
 async function getProjects(): Promise<Project[]> {
   try {
     const projects = await prisma.portfolioProject.findMany({ orderBy: { createdAt: "desc" } });
-    if (projects.length === 0) return demoProjects;
     return projects.map((project) => ({
       title: project.title,
       category: categoryLabel[project.category] ?? "Residential",
@@ -26,7 +27,7 @@ async function getProjects(): Promise<Project[]> {
       timeline: project.timeline ?? "",
     }));
   } catch {
-    return demoProjects;
+    return [];
   }
 }
 
@@ -37,13 +38,22 @@ export default async function PortfolioPage() {
       <div className="mx-auto max-w-3xl text-center">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Our Portfolio</h1>
         <p className="mt-6 text-lg text-muted-foreground">
-          A selection of recent residential, commercial, industrial, and
-          remodeling projects across the Denver metro area.
+          A selection of our residential, commercial, and remodeling work.
         </p>
       </div>
 
       <div className="mt-12">
-        <PortfolioGrid projects={projects} />
+        {projects.length > 0 ? (
+          <PortfolioGrid projects={projects} />
+        ) : (
+          <p className="text-center text-muted-foreground">
+            Project photos are on their way. To see examples of our work,{" "}
+            <Link href="/contact" className="font-medium text-secondary hover:underline">
+              contact us
+            </Link>
+            .
+          </p>
+        )}
       </div>
     </div>
   );

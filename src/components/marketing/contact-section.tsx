@@ -20,7 +20,7 @@ export function ContactSection() {
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Get In Touch</h2>
           <p className="mt-4 text-muted-foreground">
-            Tell us about your project and a project manager will follow up within one business day.
+            Tell us about your project and we&apos;ll get back to you. You can also email us directly.
           </p>
         </div>
 
@@ -64,21 +64,16 @@ export function ContactSection() {
             <div className="space-y-3 rounded-xl border bg-card p-6 shadow-sm">
               <div className="flex items-center gap-3">
                 <Phone className="h-5 w-5 text-secondary" />
-                <span>{company.phone}</span>
+                <a href={company.phoneHref} className="hover:underline">{company.phone}</a>
               </div>
               <div className="flex items-center gap-3">
                 <Mail className="h-5 w-5 text-secondary" />
-                <span>{company.email}</span>
+                <a href={`mailto:${company.email}`} className="hover:underline">{company.email}</a>
               </div>
               <div className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
                 <span>{company.address}</span>
               </div>
-              <p className="pl-8 text-sm text-muted-foreground">{company.hours}</p>
-            </div>
-
-            <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl border bg-card text-sm text-muted-foreground shadow-sm">
-              Google Maps embed goes here
             </div>
           </div>
         </div>

@@ -97,7 +97,7 @@ export async function updateInvoiceStatus(invoiceId: string, status: InvoiceStat
   if (status === "SENT") {
     await sendEmail({
       to: invoice.client.email,
-      subject: `Invoice ${invoice.number} from Ubices Construction`,
+      subject: `Invoice ${invoice.number} from JLRR Construction`,
       html: `
         <p>Hi ${escapeHtml(invoice.client.contactName)},</p>
         <p>A new invoice is ready for your review.</p>
@@ -180,7 +180,7 @@ export async function sendSmsReminder(invoiceId: string) {
     await twilioClient.messages.create({
       to: invoice.client.phone,
       from: process.env.TWILIO_FROM_NUMBER,
-      body: `Ubices Construction: Invoice ${invoice.number} for $${amountDue.toLocaleString()} is ${invoice.status === "OVERDUE" ? "overdue" : "due"}. Please contact us to arrange payment.`,
+      body: `JLRR Construction: Invoice ${invoice.number} for $${amountDue.toLocaleString()} is ${invoice.status === "OVERDUE" ? "overdue" : "due"}. Please contact us to arrange payment.`,
     });
     return { success: true };
   } catch (error) {

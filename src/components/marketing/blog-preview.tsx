@@ -1,12 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 
-const demoPosts = [
-  { title: "5 Signs It's Time to Remodel Your Kitchen", category: "Remodeling", date: "Jun 12, 2026" },
-  { title: "How to Budget for a Commercial Build-Out", category: "Commercial", date: "May 28, 2026" },
-  { title: "Choosing Materials That Survive Colorado Winters", category: "Residential", date: "May 10, 2026" },
-];
-
 async function getPosts() {
   try {
     const posts = await prisma.blogPost.findMany({
@@ -14,7 +8,6 @@ async function getPosts() {
       orderBy: { publishedAt: "desc" },
       take: 3,
     });
-    if (posts.length === 0) return demoPosts;
     return posts.map((post) => ({
       title: post.title,
       category: post.category ?? "General",
@@ -25,12 +18,13 @@ async function getPosts() {
       }),
     }));
   } catch {
-    return demoPosts;
+    return [];
   }
 }
 
 export async function BlogPreview() {
   const posts = await getPosts();
+  if (posts.length === 0) return null;
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">

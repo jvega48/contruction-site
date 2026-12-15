@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { siteUrl } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,12 +15,12 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Ubices Construction | Building Excellence. Delivering Quality.",
-    template: "%s | Ubices Construction",
+    default: "JLRR Construction | Building Excellence. Delivering Quality.",
+    template: "%s | JLRR Construction",
   },
   description:
-    "Ubices Construction is a full-service residential and commercial construction company delivering premium building, remodeling, and renovation projects.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    "JLRR Construction is a residential and commercial construction company in Anaheim, California. Building, remodeling, and renovation projects.",
+  metadataBase: new URL(siteUrl()),
 };
 
 export default function RootLayout({

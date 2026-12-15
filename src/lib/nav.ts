@@ -3,7 +3,6 @@ export const mainNav = [
   { label: "About", href: "/about" },
   { label: "Services", href: "/services" },
   { label: "Portfolio", href: "/portfolio" },
-  { label: "Blog", href: "/blog" },
   { label: "Careers", href: "/careers" },
   { label: "Contact", href: "/contact" },
 ];
@@ -31,15 +30,19 @@ export const services = [
 ] as const;
 
 export const company = {
-  name: "Ubices Construction",
+  name: "JLRR Construction",
   tagline: "Building Excellence. Delivering Quality.",
-  phone: "(555) 010-2030",
-  email: "info@ubicesconstruction.com",
-  address: "1200 Builders Way, Suite 400, Denver, CO 80202",
-  hours: "Mon–Fri: 7:00 AM – 6:00 PM",
-  social: {
-    facebook: "https://facebook.com",
-    instagram: "https://instagram.com",
-    linkedin: "https://linkedin.com",
+  phone: "714-659-7600",
+  phoneHref: "tel:+17146597600",
+  email: "info@jlrrconstruction.com",
+  url: "https://jlrrconstruction.com",
+  address: "PO Box 3219, 701 N. Loara St., Anaheim, CA 92803",
+  postalAddress: {
+    postOfficeBoxNumber: "3219",
+    streetAddress: "701 N. Loara St.",
+    addressLocality: "Anaheim",
+    addressRegion: "CA",
+    postalCode: "92803",
+    addressCountry: "US",
   },
 };
