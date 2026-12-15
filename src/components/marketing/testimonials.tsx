@@ -1,8 +1,10 @@
 import { Star } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
+import { flags } from "@/lib/flags";
 
 async function getTestimonials() {
+  if (!flags.publicCmsContent) return [];
   try {
     const testimonials = await prisma.testimonial.findMany({
       where: { featured: true },

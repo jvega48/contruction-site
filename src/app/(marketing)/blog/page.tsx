@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { prisma } from "@/lib/prisma";
+import { flags } from "@/lib/flags";
 
 export const metadata: Metadata = {
   title: "Blog",
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 async function getPosts() {
+  if (!flags.publicCmsContent) return [];
   try {
     const posts = await prisma.blogPost.findMany({
       where: { published: true },

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { flags } from "@/lib/flags";
 
 async function getPosts() {
+  if (!flags.publicCmsContent) return [];
   try {
     const posts = await prisma.blogPost.findMany({
       where: { published: true },

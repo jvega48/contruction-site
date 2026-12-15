@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { flags } from "@/lib/flags";
 import Link from "next/link";
 import { PortfolioGrid, type Project } from "./portfolio-grid";
 
@@ -17,6 +18,7 @@ const categoryLabel: Record<string, Project["category"]> = {
 };
 
 async function getProjects(): Promise<Project[]> {
+  if (!flags.publicCmsContent) return [];
   try {
     const projects = await prisma.portfolioProject.findMany({ orderBy: { createdAt: "desc" } });
     return projects.map((project) => ({

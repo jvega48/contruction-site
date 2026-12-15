@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { prisma } from "@/lib/prisma";
+import { flags } from "@/lib/flags";
 
 async function getProjects() {
+  if (!flags.publicCmsContent) return [];
   try {
     const projects = await prisma.portfolioProject.findMany({
       orderBy: { createdAt: "desc" },
