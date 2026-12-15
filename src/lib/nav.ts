@@ -1,37 +1,16 @@
 export const mainNav = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
-  { label: "Services", href: "/services" },
   { label: "Portfolio", href: "/portfolio" },
   { label: "Careers", href: "/careers" },
   { label: "Contact", href: "/contact" },
 ];
 
-export const services = [
-  "Residential Construction",
-  "Commercial Construction",
-  "Remodeling",
-  "Renovations",
-  "Roofing",
-  "Concrete",
-  "Framing",
-  "Drywall",
-  "Painting",
-  "Plumbing",
-  "Electrical",
-  "HVAC",
-  "Excavation",
-  "Demolition",
-  "Flooring",
-  "Masonry",
-  "Interior Finish",
-  "Exterior Finish",
-  "Project Management",
-] as const;
-
+// Confirmed company facts only. Add services, licence numbers, service area,
+// years in business and similar claims here once the owner confirms them.
 export const company = {
   name: "JLRR Construction",
-  tagline: "Building Excellence. Delivering Quality.",
+  location: "Anaheim, California",
   phone: "714-659-7600",
   phoneHref: "tel:+17146597600",
   email: "info@jlrrconstruction.com",

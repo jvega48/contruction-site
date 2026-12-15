@@ -30,7 +30,7 @@ export function EstimateDocument({ estimate }: { estimate: EstimatePdfData }) {
               <Text style={styles.logoText}>U</Text>
             </View>
             <Text style={styles.companyName}>JLRR Construction</Text>
-            <Text style={styles.muted}>Building Excellence. Delivering Quality.</Text>
+            <Text style={styles.muted}>714-659-7600 · info@jlrrconstruction.com</Text>
           </View>
           <View>
             <Text style={styles.title}>ESTIMATE</Text>

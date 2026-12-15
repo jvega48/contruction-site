@@ -9,11 +9,6 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="pt-10">
-      <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Contact Us</h1>
-      </div>
-      <ContactSection />
-    </div>
+    <ContactSection heading="Contact Us" asPageHeading />
   );
 }

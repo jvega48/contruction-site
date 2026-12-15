@@ -41,9 +41,6 @@ export async function BlogPreview() {
             href="/blog"
             className="group overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-lg"
           >
-            <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/15 text-sm text-muted-foreground">
-              Featured image
-            </div>
             <div className="space-y-2 p-5">
               <p className="text-xs font-medium uppercase tracking-wide text-secondary">
                 {post.category} · {post.date}

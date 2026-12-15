@@ -6,7 +6,9 @@ import { flags } from "@/lib/flags";
 export const metadata: Metadata = {
   title: "Blog",
   alternates: { canonical: "/blog" },
-  description: "Construction tips, project spotlights, and updates from JLRR Construction.",
+  description: "News and updates from JLRR Construction.",
+  // Not indexed until real articles are published.
+  robots: { index: false },
 };
 
 async function getPosts() {
@@ -38,20 +40,17 @@ export default async function BlogPage() {
       <div className="mx-auto max-w-3xl text-center">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Blog</h1>
         <p className="mt-6 text-lg text-muted-foreground">
-          Tips, project spotlights, and industry insights from our team.
+          News and updates from JLRR Construction.
         </p>
       </div>
 
       {posts.length === 0 && (
-        <p className="mt-12 text-center text-muted-foreground">No articles yet. Check back soon.</p>
+        <p className="mt-12 text-center text-muted-foreground">No articles have been published yet.</p>
       )}
 
       <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {posts.map((post) => (
           <article key={post.title} className="overflow-hidden rounded-xl border bg-card shadow-sm">
-            <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/15 text-sm text-muted-foreground">
-              Featured image
-            </div>
             <div className="space-y-2 p-5">
               <div className="flex items-center gap-2">
                 <Badge variant="secondary" className="bg-secondary/15 text-secondary">

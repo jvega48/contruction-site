@@ -12,6 +12,7 @@ async function getProjects() {
     });
     return projects.map((project) => ({
       title: project.title,
+      image: project.heroImage,
       category: project.category.charAt(0).toUpperCase() + project.category.slice(1),
       location: "",
     }));
@@ -31,7 +32,7 @@ export async function FeaturedProjects() {
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Featured Projects</h2>
           <p className="mt-4 text-muted-foreground">
-            A look at recent work across residential, commercial, and industrial builds.
+            Recent work by JLRR Construction.
           </p>
         </div>
 
@@ -42,9 +43,12 @@ export async function FeaturedProjects() {
               href="/portfolio"
               className="group overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-lg"
             >
-              <div className="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/15 text-sm text-muted-foreground">
-                Project photo
-              </div>
+{project.image ? (
+                // eslint-disable-next-line @next/next/no-img-element -- CMS image URLs can be on any host
+                <img src={project.image} alt={project.title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              ) : (
+                <div className="aspect-[4/3] bg-gradient-to-br from-primary/10 to-secondary/15" aria-hidden />
+              )}
               <div className="space-y-2 p-5">
                 <Badge variant="secondary" className="bg-secondary/15 text-secondary">
                   {project.category}

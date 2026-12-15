@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { adminNotificationRecipient, escapeHtml, sendEmail } from "@/lib/email";
+import { company } from "@/lib/nav";
 
 const contactSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -31,24 +32,23 @@ export async function submitContactForm(
   }
 
   const { name, email, phone, message } = parsed.data;
-  const admin = adminNotificationRecipient();
 
-  if (admin) {
-    await sendEmail({
-      to: admin,
-      subject: `New contact form submission from ${name}`,
-      replyTo: email,
-      html: `
-        <h2>New contact form submission</h2>
-        <p><strong>Name:</strong> ${escapeHtml(name)}</p>
-        <p><strong>Email:</strong> ${escapeHtml(email)}</p>
-        <p><strong>Phone:</strong> ${escapeHtml(phone || "Not provided")}</p>
-        <p><strong>Message:</strong></p>
-        <p>${escapeHtml(message).replace(/\n/g, "<br />")}</p>
-      `,
-    });
-  } else {
-    console.log("New contact form submission:", parsed.data);
+  // Never tell a visitor their message was received unless it was sent.
+  const result = await sendEmail({
+    to: adminNotificationRecipient(),
+    subject: `New contact form submission from ${name}`,
+    replyTo: email,
+    html: `
+      <h2>New contact form submission</h2>
+      <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+      <p><strong>Phone:</strong> ${escapeHtml(phone || "Not provided")}</p>
+      <p><strong>Message:</strong></p>
+      <p>${escapeHtml(message).replace(/\n/g, "<br />")}</p>
+    `,
+  });
+  if (!("success" in result)) {
+    return { error: `Your message could not be sent. Please email ${company.email} or call ${company.phone}.` };
   }
 
   return { success: true };

@@ -7,9 +7,17 @@ email, without interrupting company email.
 Run `npm run check:domain` before and after every DNS change. It is
 read-only: it confirms the Google Workspace records are intact and checks
 HTTPS, the www redirect, canonical URLs, robots.txt, the contact email and
-the API.
+the API. It reads DNS from Google's public DNS over HTTPS and sends its web
+requests to the addresses public DNS returns. Some networks answer every
+port-53 DNS query from their own cache, even one addressed to 8.8.8.8, so a
+plain lookup can keep showing old records for hours. The checker prints what
+this machine's own resolver sees as an INFO line.
 
-## 1. Where things stand (checked 2026-12-15, public DNS and HTTP only)
+## 1. Where things stand
+
+**Update, 2026-12-15: cutover done.** The Squarespace Defaults preset was deleted and `A @ 216.198.79.1` and `CNAME www c86ec8037cf66705.vercel-dns-017.com` were added. The Google records, `_domainconnect` and the nameservers are unchanged. Vercel shows both domains as Valid Configuration with Let's Encrypt certificates, and `npm run check:domain` passes. The table below is the state before the cutover.
+
+Before the cutover (checked 2026-12-15, public DNS and HTTP only):
 
 | Item | Finding |
 |---|---|
@@ -124,6 +132,9 @@ It is fine for a person sending mail, and a poor fit for a server sending notifi
   - New `/auth/confirm` route for template links.
 - Fixed an open redirect: `redirectTo` on `/auth/callback` and the MFA challenge now accept same-site paths only.
 - Proxy fix: signed-in users are bounced to `/portal` only from login, sign-up and reset. Previously every `/auth/*` page bounced them, which blocked the MFA challenge and the password update.
-- `npm run check:domain` added.
+- `npm run check:domain` added. It now uses DNS over HTTPS, so a stale local DNS cache can't fake a failure.
+- Public site content: only confirmed company facts (name, phone, email, mailing address, domain). Template content removed: slogan, 19-service list, "in-house teams", mission, vision and values, and the photo placeholder. `/services` redirects to `/contact` until the services are confirmed.
+- Contact and careers forms appear only when Resend is configured (`RESEND_API_KEY`). Otherwise visitors get email and phone links. The forms no longer report success when the email wasn't sent.
+- The header shows "Client Portal" only when Supabase auth is configured.
 
 The www → apex redirect is done by Vercel (section 3.4), not in code.

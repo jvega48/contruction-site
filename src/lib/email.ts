@@ -1,6 +1,11 @@
 import { resend } from "./resend";
 import { company } from "./nav";
 
+/** Whether outgoing email (Resend) is configured, so forms can really send. */
+export function isEmailConfigured() {
+  return resend !== null;
+}
+
 const FROM =
   process.env.RESEND_FROM_EMAIL || `${company.name} <${company.email}>`;
 

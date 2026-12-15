@@ -15,11 +15,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "JLRR Construction | Building Excellence. Delivering Quality.",
+    default: "JLRR Construction | Anaheim, California",
     template: "%s | JLRR Construction",
   },
   description:
-    "JLRR Construction is a residential and commercial construction company in Anaheim, California. Building, remodeling, and renovation projects.",
+    "JLRR Construction, Anaheim, California. Call 714-659-7600 or email info@jlrrconstruction.com to discuss your construction project.",
   metadataBase: new URL(siteUrl()),
 };
 

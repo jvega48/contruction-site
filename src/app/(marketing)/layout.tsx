@@ -1,6 +1,7 @@
 import { Header } from "@/components/marketing/header";
 import { Footer } from "@/components/marketing/footer";
 import { company } from "@/lib/nav";
+import { isAuthConfigured } from "@/lib/auth-config";
 
 // schema.org business details. Only facts the company has confirmed.
 const businessJsonLd = {
@@ -24,7 +25,7 @@ export default function MarketingLayout({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd) }}
       />
-      <Header />
+      <Header showPortal={isAuthConfigured()} />
       <main className="flex-1">{children}</main>
       <Footer />
     </>

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { adminNotificationRecipient, escapeHtml, sendEmail } from "@/lib/email";
+import { company } from "@/lib/nav";
 
 const applicationSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -33,25 +34,24 @@ export async function submitApplication(
   }
 
   const { name, email, position, resume, message } = parsed.data;
-  const admin = adminNotificationRecipient();
 
-  if (admin) {
-    await sendEmail({
-      to: admin,
-      subject: `New job application: ${position} — ${name}`,
-      replyTo: email,
-      html: `
-        <h2>New job application</h2>
-        <p><strong>Name:</strong> ${escapeHtml(name)}</p>
-        <p><strong>Email:</strong> ${escapeHtml(email)}</p>
-        <p><strong>Position:</strong> ${escapeHtml(position)}</p>
-        <p><strong>Resume:</strong> ${resume ? escapeHtml(resume) : "Not provided"}</p>
-        <p><strong>Message:</strong></p>
-        <p>${escapeHtml(message || "").replace(/\n/g, "<br />") || "None"}</p>
-      `,
-    });
-  } else {
-    console.log("New job application:", parsed.data);
+  // Never tell an applicant their application was received unless it was sent.
+  const result = await sendEmail({
+    to: adminNotificationRecipient(),
+    subject: `New job application: ${position} — ${name}`,
+    replyTo: email,
+    html: `
+      <h2>New job application</h2>
+      <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+      <p><strong>Position:</strong> ${escapeHtml(position)}</p>
+      <p><strong>Resume:</strong> ${resume ? escapeHtml(resume) : "Not provided"}</p>
+      <p><strong>Message:</strong></p>
+      <p>${escapeHtml(message || "").replace(/\n/g, "<br />") || "None"}</p>
+    `,
+  });
+  if (!("success" in result)) {
+    return { error: `Your application could not be sent. Please email it to ${company.email}.` };
   }
 
   return { success: true };
