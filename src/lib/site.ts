@@ -8,8 +8,10 @@
 const DEV_FALLBACK = "http://localhost:3000";
 
 export function siteUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  return (raw || DEV_FALLBACK).replace(/\/+$/, "");
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (!raw) return DEV_FALLBACK;
+  // Tolerate a bare host ("example.com"): new URL() would throw at build time.
+  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
 
 export function absoluteUrl(path: string): string {
