@@ -64,7 +64,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (user && isSignedOutOnlyPage) {
-    return NextResponse.redirect(new URL("/portal", request.url));
+    return NextResponse.redirect(new URL("/admin", request.url));
   }
 
   return response;

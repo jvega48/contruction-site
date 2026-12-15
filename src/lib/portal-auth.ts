@@ -4,6 +4,7 @@ import { createClient as createSupabaseServerClient } from "@/lib/supabase/serve
 import { isAuthConfigured } from "@/lib/auth-config";
 import { prisma } from "@/lib/prisma";
 import { requireAal2 } from "@/lib/mfa";
+import { checkStaffAccess } from "@/lib/staff-access";
 
 export const getPortalSession = cache(async () => {
   if (!isAuthConfigured()) {
@@ -26,16 +27,14 @@ export const getPortalSession = cache(async () => {
 
   let dbUser = await prisma.user.findUnique({ where: { authId: authUser.id } });
 
+  // No self-registration: only client accounts created by the company can use the portal.
   if (!dbUser) {
     const existing = await prisma.user.findUnique({ where: { email: authUser.email } });
-    dbUser = existing
-      ? await prisma.user.update({
-          where: { email: authUser.email },
-          data: { authId: authUser.id },
-        })
-      : await prisma.user.create({
-          data: { authId: authUser.id, email: authUser.email, fullName, role: "CLIENT" },
-        });
+    if (!existing || existing.role !== "CLIENT" || existing.authId) {
+      if (checkStaffAccess(authUser).ok) redirect("/admin");
+      redirect("/auth/denied");
+    }
+    dbUser = await prisma.user.update({ where: { id: existing.id }, data: { authId: authUser.id } });
   }
 
   if (dbUser.role !== "CLIENT") {

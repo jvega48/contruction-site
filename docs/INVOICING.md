@@ -35,6 +35,21 @@ Nothing is pre-filled that the company has not confirmed: payment instructions, 
 
 Foremen, employees and clients have no access to invoicing in the staff console. Every check runs on the server.
 
+## Who can sign in
+
+Staff sign in only with **Continue with Google**. Password sign-in and self-registration are closed.
+
+`STAFF_ACCESS` (Vercel, Production, server-only) is the allowlist and the source of each person's role:
+
+```
+STAFF_ACCESS="first.person@example.com=ADMINISTRATOR, second.person@example.com=OFFICE_MANAGER"
+```
+
+- The Google account must have a Google-verified email matching an entry exactly (case-insensitive).
+- Anyone else is signed out immediately after the Google step and shown "not authorized". The same check runs on every staff page, server action, file route and `/api/v1` call, so direct URLs and API calls are refused too.
+- The role is written to the user's record at each sign-in, so a role changed in the app is reset to the listed one. To change access, edit `STAFF_ACCESS` and redeploy.
+- An empty or missing `STAFF_ACCESS` lets nobody in.
+
 ## Turning it on in production (owner steps)
 
 The code is deployed, but the production staff console needs these, in order:
@@ -48,7 +63,7 @@ The code is deployed, but the production staff console needs these, in order:
 
    `0_init` is the schema as it was before invoicing. If `migrate deploy` reports drift, stop and compare before going further. The invoicing migration only adds tables, columns and enum values, and makes `Client.email` optional; it deletes nothing.
 
-2. **Supabase** (staff sign-in and private photo storage). Set in Vercel → Project → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only, marked Sensitive). The app creates a **private** bucket `invoice-files` on the first upload and refuses to use it if it is public. Then create staff users with the right roles.
+2. **Supabase** (staff sign-in and private photo storage). Set in Vercel → Project → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only, marked Sensitive) and `STAFF_ACCESS` (see above). In Supabase → Authentication: enable the Google provider, set Site URL to `https://jlrrconstruction.com`, add `https://jlrrconstruction.com/auth/callback` and `https://www.jlrrconstruction.com/auth/callback` to Redirect URLs, and turn off email sign-ups. The app creates a **private** bucket `invoice-files` on the first upload and refuses to use it if it is public. Then create staff users with the right roles.
 
 3. **Email (optional).** `RESEND_API_KEY` (and `RESEND_FROM_EMAIL` on a verified domain) enables the Email button. Without it, invoices are downloaded, printed or shared instead.
 

@@ -4,6 +4,7 @@ import { createClient as createSupabaseServerClient } from "@/lib/supabase/serve
 import { devAdminEmail, isAuthConfigured } from "@/lib/auth-config";
 import { prisma } from "@/lib/prisma";
 import { requireAal2 } from "@/lib/mfa";
+import { checkStaffAccess } from "@/lib/staff-access";
 
 const STAFF_ROLES = [
   "ADMINISTRATOR",
@@ -15,10 +16,10 @@ const STAFF_ROLES = [
 ];
 
 /**
- * Staff are provisioned ahead of time by an admin (see /admin/users) with a
- * User row that has no authId yet. On first login we link that row to the
- * real Supabase auth id by email — self-signup never grants staff access,
- * and User.id (the Prisma PK used by every relation) never changes.
+ * Staff access is decided on the server by STAFF_ACCESS (see staff-access.ts):
+ * an approved, verified Google account gets a User row with the listed role,
+ * linked to its Supabase auth id. Everyone else is signed out. User.id (the
+ * Prisma key used by every relation) never changes.
  */
 export const getAdminSession = cache(async () => {
   const devEmail = devAdminEmail();
@@ -45,21 +46,28 @@ export const getAdminSession = cache(async () => {
 
   await requireAal2(supabase, "/admin");
 
-  let dbUser = await prisma.user.findUnique({ where: { authId: authUser.id } });
+  // Server-side allowlist: only approved, verified Google accounts (STAFF_ACCESS).
+  const access = checkStaffAccess(authUser);
+  if (!access.ok) {
+    redirect("/auth/denied");
+  }
 
-  if (!dbUser) {
-    const pending = await prisma.user.findUnique({ where: { email: authUser.email } });
-    if (pending && STAFF_ROLES.includes(pending.role) && !pending.authId) {
-      dbUser = await prisma.user.update({
-        where: { email: authUser.email },
-        data: { authId: authUser.id },
+  const fullName = (authUser.user_metadata?.full_name as string | undefined) ?? access.email;
+  const existing =
+    (await prisma.user.findUnique({ where: { authId: authUser.id } })) ??
+    (await prisma.user.findFirst({ where: { email: { equals: access.email, mode: "insensitive" } } }));
+
+  // The approved list is the source of truth for the role.
+  const dbUser = existing
+    ? existing.authId === authUser.id && existing.role === access.role && existing.isActive
+      ? existing
+      : await prisma.user.update({
+          where: { id: existing.id },
+          data: { authId: authUser.id, role: access.role, isActive: true },
+        })
+    : await prisma.user.create({
+        data: { authId: authUser.id, email: access.email, fullName, role: access.role },
       });
-    }
-  }
-
-  if (!dbUser || !STAFF_ROLES.includes(dbUser.role)) {
-    redirect("/portal");
-  }
 
   return { authUser, dbUser };
 });
