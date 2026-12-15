@@ -48,7 +48,10 @@ record on `@`, stop.
 4. **Settings → Domains:** add `jlrrconstruction.com`, then add `www.jlrrconstruction.com` and choose **Redirect to `jlrrconstruction.com`** (permanent, 308). The apex is the primary domain.
 5. Vercel then shows the exact DNS records each domain needs. **Use exactly those values.** Vercel has historically documented `A @ 76.76.21.21` and `CNAME www cname.vercel-dns.com`, but it now issues project-specific values. The dashboard is the source of truth.
 6. Vercel issues the HTTPS certificates itself once DNS points at it. Nothing to buy.
-7. `NEXT_PUBLIC_*` values are compiled into the build. **Redeploy** after setting or changing them.
+7. `NEXT_PUBLIC_*` values are compiled into the build. **Redeploy** after setting or changing them. Vercel only accepts `NEXT_PUBLIC_*` variables as type **Config**, not Secret.
+8. `FEATURE_PUBLIC_CMS_CONTENT` stays unset (off) until the demo-seed testimonials, portfolio projects and blog posts in the production database are replaced by real ones.
+
+Status, 2026-12-15: project `contruction-site` is deployed from `main` at `joseluisconstruction.vercel.app`. `NEXT_PUBLIC_SITE_URL` is set for Production. Both domains are added (apex = Production, www = 308 to apex) and wait for DNS. No Supabase variables are set yet.
 
 ## 4. DNS change at Squarespace Domains (owner does this, after step 3.5)
 
@@ -57,7 +60,14 @@ In Squarespace Domains → `jlrrconstruction.com` → **DNS**:
 1. **Screenshot all current records first** (rollback copy).
 2. If the domain is connected to the Squarespace "Coming Soon" site, disconnect it there first, so Squarespace doesn't put its web records back.
 3. Remove **only** the 4 Squarespace apex **A** records (`198.49.23.144/145`, `198.185.159.144/145`) and the **`www` CNAME `ext-sq.squarespace.com`**. If they're grouped as a "Squarespace Defaults" preset, remove that preset. **Do not** remove a "Google Workspace" preset or any MX or TXT record.
-4. Add the A (apex) and CNAME (`www`) records Vercel showed in step 3.5.
+4. Add the records Vercel assigned to this project. These were read from Vercel → contruction-site → Settings → Domains on 2026-12-15:
+
+   | Type | Host | Value |
+   |---|---|---|
+   | A | `@` | `216.198.79.1` |
+   | CNAME | `www` | `c86ec8037cf66705.vercel-dns-017.com.` |
+
+   If Vercel's Domains page ever shows different values, use those instead.
 5. Wait for Vercel to show both domains as *Valid Configuration* (TTL is 5 minutes here, so usually quick), then run `npm run check:domain`.
 
 **Rollback:** delete the Vercel records and re-add the four Squarespace A records and the www CNAME from the screenshot.
