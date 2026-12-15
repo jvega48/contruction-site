@@ -11,11 +11,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { adminNav } from "@/lib/admin-nav";
+import { activeNavHref, adminNav } from "@/lib/admin-nav";
 import { cn } from "@/lib/utils";
 
 export function AdminMobileNav() {
   const pathname = usePathname();
+  const current = activeNavHref(pathname);
   const [open, setOpen] = useState(false);
 
   return (
@@ -28,21 +29,32 @@ export function AdminMobileNav() {
           <SheetTitle>Admin Console</SheetTitle>
         </SheetHeader>
         <nav className="space-y-1 overflow-y-auto p-3">
-          {adminNav.map((item) => {
-            const active = item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href);
+          {adminNav.map((item, i) => {
+            const active = item.href === current;
+            const heading =
+              item.section && item.section !== adminNav[i - 1]?.section
+                ? item.section
+                : null;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-                  active && "bg-secondary/15 text-secondary"
+              <div key={item.href}>
+                {heading && (
+                  <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                    {heading}
+                  </p>
                 )}
-              >
-                <item.icon className="h-4 w-4" />
-                {item.label}
-              </Link>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                    active && "bg-secondary/15 text-secondary",
+                  )}
+                >
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              </div>
             );
           })}
         </nav>

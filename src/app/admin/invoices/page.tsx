@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Copy, FileDown, Pencil, Plus, Search, Settings, Package, Users } from "lucide-react";
+import { Copy, FileDown, Pencil, Plus, Search, Settings, Package, Users, History } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireInvoicingPage } from "@/lib/invoicing/session";
@@ -97,6 +97,7 @@ export default async function InvoicesPage({
           <p className="text-muted-foreground">Create, send and track invoices.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <BtnLink href="/admin/invoices/history" variant="outline"><History /> History</BtnLink>
           <BtnLink href="/admin/customers" variant="outline"><Users /> Customers</BtnLink>
           <BtnLink href="/admin/invoices/catalog" variant="outline"><Package /> Catalog</BtnLink>
           {can(dbUser.role, "settings.edit") && (

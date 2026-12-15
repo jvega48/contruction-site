@@ -44,9 +44,9 @@ async function ensureBucket() {
   return bucketReady;
 }
 
-/** Only our own generated paths: `invoices/<uuid>/<uuid>.jpg` or `branches/<uuid>/<uuid>.png`. */
+/** Only our own generated paths: `invoices|branches|projects/<uuid>/<uuid>.jpg|png`. */
 function assertSafePath(p: string) {
-  if (!/^(invoices|branches)\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png)$/.test(p)) {
+  if (!/^(invoices|branches|projects)\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png)$/.test(p)) {
     throw new Error("Invalid storage path.");
   }
 }

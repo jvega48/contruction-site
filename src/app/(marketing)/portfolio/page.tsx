@@ -1,55 +1,75 @@
+import Link from "next/link";
 import { Metadata } from "next";
-import { prisma } from "@/lib/prisma";
-import { flags } from "@/lib/flags";
 import { Camera, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { company } from "@/lib/nav";
-import { PortfolioGrid, type Project } from "./portfolio-grid";
+import { cn } from "@/lib/utils";
+import { ProjectCard } from "@/components/projects/project-card";
+import { getPublishedCategories, getPublishedProjects, type PublicProject } from "@/lib/projects/service";
 
 export const metadata: Metadata = {
   title: "Portfolio",
   alternates: { canonical: "/portfolio" },
-  description: "Project gallery from JLRR Construction, Anaheim, California.",
+  description: "Completed projects by JLRR Construction, Anaheim, California.",
 };
 
-const categoryLabel: Record<string, Project["category"]> = {
-  residential: "Residential",
-  commercial: "Commercial",
-  industrial: "Industrial",
-  remodeling: "Remodeling",
-};
+// Published projects change from the admin; render on request.
+export const dynamic = "force-dynamic";
 
-async function getProjects(): Promise<Project[]> {
-  if (!flags.publicCmsContent) return [];
+async function load(category?: string): Promise<{ projects: PublicProject[]; categories: string[] }> {
   try {
-    const projects = await prisma.portfolioProject.findMany({ orderBy: { createdAt: "desc" } });
-    return projects.map((project) => ({
-      title: project.title,
-      image: project.heroImage,
-      category: categoryLabel[project.category] ?? "Residential",
-      location: "",
-      budget: project.budget ? `$${Number(project.budget).toLocaleString()}` : "",
-      timeline: project.timeline ?? "",
-    }));
-  } catch {
-    return [];
+    const [projects, categories] = await Promise.all([getPublishedProjects(category), getPublishedCategories()]);
+    return { projects, categories };
+  } catch (e) {
+    console.error("[portfolio] could not load projects", e);
+    return { projects: [], categories: [] };
   }
 }
 
-export default async function PortfolioPage() {
-  const projects = await getProjects();
+export default async function PortfolioPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const { category: rawCategory } = await searchParams;
+  const category = rawCategory?.slice(0, 60) || undefined;
+  const { projects, categories } = await load(category);
+  const chip = (active: boolean) =>
+    cn(
+      "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+      active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground",
+    );
   return (
     <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl text-center">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Our Portfolio</h1>
         <p className="mt-6 text-lg text-muted-foreground">
-          Photos and details of {company.name} projects.
+          Completed projects by {company.name}.
         </p>
       </div>
 
       <div className="mt-12">
+        {categories.length > 1 && (
+          <nav aria-label="Project categories" className="mb-10 flex flex-wrap justify-center gap-2">
+            <Link href="/portfolio" className={chip(!category)} aria-current={!category ? "page" : undefined}>
+              All
+            </Link>
+            {categories.map((c) => {
+              const active = category?.toLowerCase() === c.toLowerCase();
+              return (
+                <Link key={c} href={`/portfolio?category=${encodeURIComponent(c)}`} className={chip(active)} aria-current={active ? "page" : undefined}>
+                  {c}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
         {projects.length > 0 ? (
-          <PortfolioGrid projects={projects} />
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {projects.map((p) => (
+              <ProjectCard key={p.id} project={p} />
+            ))}
+          </div>
+        ) : category ? (
+          <p className="text-center text-muted-foreground">
+            No published projects in this category. <Link href="/portfolio" className="underline">See all projects</Link>.
+          </p>
         ) : (
           <div className="mx-auto max-w-2xl rounded-2xl border border-dashed bg-muted/30 px-6 py-14 text-center">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-secondary/15 text-secondary">

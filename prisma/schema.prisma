@@ -38,6 +38,14 @@ enum ProjectStatus {
   CANCELLED
 }
 
+/// Where a project stands for the website gallery. Only PUBLISHED is public.
+enum GalleryStatus {
+  DRAFT
+  COMPLETED
+  PUBLISHED
+  ARCHIVED
+}
+
 enum TaskStatus {
   TODO
   IN_PROGRESS
@@ -150,6 +158,9 @@ model User {
   timeEntries       TimeEntry[]
 
   invoicesCreated  Invoice[]           @relation("InvoiceCreatedBy")
+  projectsCreated  Project[]           @relation("ProjectCreatedBy")
+  projectsUpdated  Project[]           @relation("ProjectUpdatedBy")
+  projectPhotos    ProjectPhoto[]      @relation("ProjectPhotoUploadedBy")
   invoicesUpdated  Invoice[]           @relation("InvoiceUpdatedBy")
   invoiceEvents    InvoiceEvent[]
   invoiceUploads   InvoiceAttachment[]
@@ -198,19 +209,38 @@ model CrmActivity {
 model Project {
   id          String        @id @default(uuid())
   name        String
-  description String?
-  clientId    String
-  client      Client        @relation(fields: [clientId], references: [id])
+  description String? // detailed description; public once the project is published
+  clientId    String? // optional: a showcase project need not name a customer
+  client      Client?       @relation(fields: [clientId], references: [id], onDelete: Restrict)
   managerId   String?
   manager     User?         @relation("ProjectManager", fields: [managerId], references: [id])
   status      ProjectStatus @default(PLANNING)
-  budget      Decimal       @db.Decimal(14, 2)
+  budget      Decimal       @default(0) @db.Decimal(14, 2)
   spent       Decimal       @default(0) @db.Decimal(14, 2)
   startDate   DateTime?
   endDate     DateTime?
-  address     String?
+  address     String? // private job-site address, never public
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+
+  // Completed-project gallery. Only these fields (and published photos) are public.
+  galleryStatus  GalleryStatus  @default(DRAFT)
+  slug           String?        @unique
+  category       String?
+  summary        String?
+  location       String? // general area, e.g. "Anaheim, CA"; never the street address
+  completionDate DateTime?
+  scopeOfWork    String?
+  materialsUsed  String?
+  internalNotes  String? // staff only, never public
+  reference      String? // optional customer or job reference, staff only
+  publishedAt    DateTime?
+  archivedAt     DateTime?
+  createdById    String?
+  createdBy      User?          @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+  updatedById    String?
+  updatedBy      User?          @relation("ProjectUpdatedBy", fields: [updatedById], references: [id])
+  photos         ProjectPhoto[]
 
   tasks            Task[]
   invoices         Invoice[]
@@ -221,6 +251,34 @@ model Project {
   changeOrders     ChangeOrder[]
   serviceRequests  ServiceRequest[]
   safetyChecklists SafetyChecklist[]
+
+  @@index([galleryStatus])
+  @@index([clientId])
+}
+
+/// A photo of a project, kept in private storage. Served publicly only while
+/// its project is published and the photo is marked for the website.
+model ProjectPhoto {
+  id           String   @id @default(uuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  storagePath  String   @unique
+  fileName     String
+  contentType  String
+  sizeBytes    Int
+  width        Int?
+  height       Int?
+  caption      String?
+  description  String?
+  position     Int      @default(0)
+  isCover      Boolean  @default(false)
+  showOnSite   Boolean  @default(true)
+  uploadedById String?
+  uploadedBy   User?    @relation("ProjectPhotoUploadedBy", fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([projectId, position])
 }
 
 model Task {
@@ -344,6 +402,9 @@ model Invoice {
   @@index([clientId])
   @@index([status])
   @@index([invoiceDate])
+  @@index([projectId])
+  @@index([dueDate])
+  @@index([revisionOfId])
 }
 
 /// A company location that issues invoices. Its details print on the invoice.

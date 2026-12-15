@@ -98,7 +98,7 @@ export default async function AdminOverviewPage() {
             >
               <div>
                 <p className="font-medium">{project.name}</p>
-                <p className="text-xs text-muted-foreground">{project.client.contactName}</p>
+                <p className="text-xs text-muted-foreground">{project.client?.contactName ?? "No customer"}</p>
               </div>
               <Badge className={statusColor[project.status]}>{project.status.replace("_", " ")}</Badge>
             </Link>

@@ -45,7 +45,7 @@ export default async function InvoiceSettingsPage() {
         <div className="mt-4"><DefaultsForm initial={settings} /></div>
       </Panel>
 
-      <Panel title="Branches" description="The issuing branch prints at the top of the invoice. Issued invoices keep the details they were issued with.">
+      <Panel id="branches" title="Branches" description="The issuing branch prints at the top of the invoice. Issued invoices keep the details they were issued with.">
         <div className="space-y-6">
           {branches.map((b) => (
             <details key={b.id} className="rounded-lg border p-4" open={branches.length === 1}>

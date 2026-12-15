@@ -16,6 +16,7 @@ import { PhotoManager } from "./edit/photos";
 import { RecordPayment, ReversePayment } from "./payments";
 import { ShareTools } from "./share";
 import { VoidPanel } from "./void";
+import { ProjectLink } from "./project-link";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -41,6 +42,8 @@ const EVENT_LABEL: Record<string, string> = {
   photo_added: "Photo added",
   photo_updated: "Photo updated",
   photo_removed: "Photo removed",
+  project_linked: "Linked to project",
+  project_unlinked: "Project link removed",
 };
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
@@ -49,7 +52,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const inv = await loadFullInvoice(id);
   if (!inv) notFound();
 
-  const [payments, events, revisions, revisionOf, createdBy] = await Promise.all([
+  const [payments, events, revisions, revisionOf, createdBy, linkedProject, projectChoices] = await Promise.all([
     prisma.payment.findMany({
       where: { invoiceId: id },
       orderBy: { paidAt: "desc" },
@@ -64,6 +67,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     prisma.invoice.findMany({ where: { revisionOfId: id }, select: { id: true, number: true, status: true } }),
     inv.revisionOfId ? prisma.invoice.findUnique({ where: { id: inv.revisionOfId }, select: { id: true, number: true } }) : null,
     inv.createdById ? prisma.user.findUnique({ where: { id: inv.createdById }, select: { fullName: true, email: true } }) : null,
+    inv.projectId ? prisma.project.findUnique({ where: { id: inv.projectId }, select: { id: true, name: true } }) : null,
+    can(dbUser.role, "invoices.edit")
+      ? prisma.project.findMany({ where: { galleryStatus: { not: "ARCHIVED" } }, select: { id: true, name: true }, orderBy: { name: "asc" }, take: 500 })
+      : [],
   ]);
 
   const status = effectiveStatus(inv);
@@ -178,6 +185,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           <div><dt className="text-muted-foreground">Invoice date</dt><dd>{fmtDate(inv.invoiceDate)}</dd></div>
           <div><dt className="text-muted-foreground">Due date</dt><dd>{fmtDate(inv.dueDate)}</dd></div>
           <div><dt className="text-muted-foreground">PO / reference</dt><dd>{inv.poNumber || "—"}</dd></div>
+          <div>
+            <dt className="text-muted-foreground">Project</dt>
+            <ProjectLink invoiceId={id} current={linkedProject} projects={projectChoices} canEdit={canEdit} />
+            {inv.projectName && inv.projectName !== linkedProject?.name && <dd className="text-xs text-muted-foreground">Printed as “{inv.projectName}”</dd>}
+          </div>
           <div><dt className="text-muted-foreground">Branch</dt><dd>{inv.branch ? `${inv.branch.name} — ${inv.branch.companyName}` : "—"}</dd></div>
           <div><dt className="text-muted-foreground">Created</dt><dd>{fmtDateTime(inv.createdAt)} by {who(createdBy)}</dd></div>
           <div><dt className="text-muted-foreground">Finalised</dt><dd>{inv.issuedAt ? fmtDateTime(inv.issuedAt) : "Not yet"}</dd></div>

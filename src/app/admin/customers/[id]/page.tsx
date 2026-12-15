@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, History, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireInvoicingPage } from "@/lib/invoicing/session";
 import { can } from "@/lib/invoicing/permissions";
@@ -47,6 +47,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <p className="text-muted-foreground">{c.customerType === "BUSINESS" ? `Business · contact ${c.contactName}` : "Individual"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <BtnLink href={`/admin/invoices/history?customer=${c.id}`}><History /> Invoice history</BtnLink>
           {can(dbUser.role, "invoices.edit") && (
             <BtnLink href={`/admin/invoices/new?customer=${c.id}`} variant="primary"><Plus /> New invoice</BtnLink>
           )}

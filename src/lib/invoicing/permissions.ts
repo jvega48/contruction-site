@@ -9,7 +9,10 @@ export type InvoicingAction =
   | "invoices.void"
   | "customers.edit"
   | "catalog.edit"
-  | "settings.edit"; // branches, numbering, defaults
+  | "settings.edit" // branches, numbering, defaults
+  | "projects.view" // project administration (staff only)
+  | "projects.edit" // create/edit projects, upload photos, link invoices
+  | "projects.publish"; // publish, unpublish, archive on the public website
 
 const MATRIX: Record<InvoicingAction, readonly string[]> = {
   "invoices.view": ["ADMINISTRATOR", "OFFICE_MANAGER", "PROJECT_MANAGER", "ESTIMATOR"],
@@ -19,6 +22,9 @@ const MATRIX: Record<InvoicingAction, readonly string[]> = {
   "customers.edit": ["ADMINISTRATOR", "OFFICE_MANAGER", "ESTIMATOR"],
   "catalog.edit": ["ADMINISTRATOR", "OFFICE_MANAGER"],
   "settings.edit": ["ADMINISTRATOR"],
+  "projects.view": ["ADMINISTRATOR", "OFFICE_MANAGER", "PROJECT_MANAGER", "ESTIMATOR"],
+  "projects.edit": ["ADMINISTRATOR", "OFFICE_MANAGER", "PROJECT_MANAGER"],
+  "projects.publish": ["ADMINISTRATOR", "OFFICE_MANAGER"],
 };
 
 export function can(role: string, action: InvoicingAction): boolean {

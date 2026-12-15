@@ -198,3 +198,34 @@ export async function emailInvoiceAction(id: string, input: { to: string; messag
     refresh(id);
   });
 }
+
+/**
+ * Links an invoice to a project, or removes the link. This is filing
+ * information only: it never changes amounts, the issued copy or the PDF,
+ * so it is allowed on finalised invoices too. Every change is in the history.
+ */
+export async function linkInvoiceProject(id: string, projectId: string | null): Promise<ActionResult> {
+  const { dbUser } = await requireInvoicing("invoices.edit");
+  if (projectId !== null && !/^[0-9a-f-]{36}$/i.test(projectId)) return { error: "Choose a project from the list." };
+  const inv = await prisma.invoice.findUnique({ where: { id }, select: { id: true, projectId: true, project: { select: { name: true } } } });
+  if (!inv) return { error: "Invoice not found." };
+  if (inv.projectId === projectId) return { ok: true };
+  const project = projectId ? await prisma.project.findUnique({ where: { id: projectId }, select: { id: true, name: true, galleryStatus: true } }) : null;
+  if (projectId && !project) return { error: "That project no longer exists." };
+  if (project?.galleryStatus === "ARCHIVED") return { error: "That project is archived. Restore it first." };
+  await prisma.$transaction([
+    prisma.invoice.update({ where: { id }, data: { projectId, updatedById: dbUser.id } }),
+    prisma.invoiceEvent.create({
+      data: {
+        invoiceId: id,
+        userId: dbUser.id,
+        type: project ? "project_linked" : "project_unlinked",
+        message: project ? project.name : inv.project?.name ?? null,
+      },
+    }),
+  ]);
+  revalidatePath(`/admin/invoices/${id}`);
+  if (inv.projectId) revalidatePath(`/admin/projects/${inv.projectId}`);
+  if (projectId) revalidatePath(`/admin/projects/${projectId}`);
+  return { ok: true };
+}

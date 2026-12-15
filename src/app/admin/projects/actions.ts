@@ -1,47 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/admin-auth";
+import { requireInvoicing } from "@/lib/invoicing/session";
 import { prisma } from "@/lib/prisma";
 import { generateText } from "@/lib/anthropic";
 import { flags } from "@/lib/flags";
 import type { ProjectStatus, TaskStatus } from "@/generated/prisma/enums";
 
-export async function createProject(formData: FormData) {
-  await getAdminSession();
-
-  const name = (formData.get("name") as string)?.trim();
-  const clientId = formData.get("clientId") as string;
-  const budget = Number(formData.get("budget"));
-
-  if (!name || !clientId || Number.isNaN(budget)) {
-    return { error: "Name, client, and budget are required." };
-  }
-
-  const managerId = (formData.get("managerId") as string) || null;
-  const startDate = formData.get("startDate") as string;
-  const endDate = formData.get("endDate") as string;
-
-  const project = await prisma.project.create({
-    data: {
-      name,
-      clientId,
-      managerId,
-      budget,
-      description: (formData.get("description") as string) || null,
-      address: (formData.get("address") as string) || null,
-      startDate: startDate ? new Date(startDate) : null,
-      endDate: endDate ? new Date(endDate) : null,
-    },
-  });
-
-  revalidatePath("/admin/projects");
-  redirect(`/admin/projects/${project.id}`);
-}
-
 export async function updateProjectStatus(projectId: string, status: ProjectStatus) {
-  await getAdminSession();
+  await requireInvoicing("projects.edit");
   await prisma.project.update({ where: { id: projectId }, data: { status } });
   revalidatePath("/admin/projects");
   revalidatePath(`/admin/projects/${projectId}`);
@@ -49,7 +16,7 @@ export async function updateProjectStatus(projectId: string, status: ProjectStat
 }
 
 export async function createTask(formData: FormData) {
-  await getAdminSession();
+  await requireInvoicing("projects.edit");
 
   const projectId = formData.get("projectId") as string;
   const title = (formData.get("title") as string)?.trim();
@@ -72,14 +39,14 @@ export async function createTask(formData: FormData) {
 }
 
 export async function updateTaskStatus(taskId: string, projectId: string, status: TaskStatus) {
-  await getAdminSession();
+  await requireInvoicing("projects.edit");
   await prisma.task.update({ where: { id: taskId }, data: { status } });
   revalidatePath(`/admin/projects/${projectId}`);
   return { success: true };
 }
 
 export async function createDailyLog(formData: FormData) {
-  const { dbUser } = await getAdminSession();
+  const { dbUser } = await requireInvoicing("projects.edit");
 
   const projectId = formData.get("projectId") as string;
   const notes = (formData.get("notes") as string)?.trim();
@@ -102,7 +69,7 @@ export async function createDailyLog(formData: FormData) {
 }
 
 export async function createChangeOrder(formData: FormData) {
-  await getAdminSession();
+  await requireInvoicing("projects.edit");
 
   const projectId = formData.get("projectId") as string;
   const description = (formData.get("description") as string)?.trim();
@@ -118,14 +85,14 @@ export async function createChangeOrder(formData: FormData) {
 }
 
 export async function toggleChangeOrderApproval(changeOrderId: string, projectId: string, approved: boolean) {
-  await getAdminSession();
+  await requireInvoicing("projects.edit");
   await prisma.changeOrder.update({ where: { id: changeOrderId }, data: { approved } });
   revalidatePath(`/admin/projects/${projectId}`);
   return { success: true };
 }
 
 export async function generateProjectSummary(projectId: string) {
-  await getAdminSession();
+  await requireInvoicing("projects.edit");
 
   if (!flags.aiFeatures) {
     return { error: "AI features are currently disabled." };
@@ -148,7 +115,7 @@ export async function generateProjectSummary(projectId: string) {
   const prompt = `Write a concise, client-friendly project status summary (3-5 sentences) for a construction project management dashboard.
 
 Project: ${project.name}
-Client: ${project.client.contactName}
+Client: ${project.client?.contactName ?? "not recorded"}
 Status: ${project.status}
 Budget: $${Number(project.budget).toLocaleString()} | Spent: $${Number(project.spent).toLocaleString()}
 Tasks: ${project.tasks.map((t) => `${t.title} (${t.status})`).join("; ") || "none logged"}

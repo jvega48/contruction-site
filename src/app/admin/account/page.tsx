@@ -1,14 +1,17 @@
 import { Metadata } from "next";
 import { getAdminSession } from "@/lib/admin-auth";
 import { createClient } from "@/lib/supabase/server";
+import { isAuthConfigured } from "@/lib/auth-config";
 import { MfaSettings } from "@/components/shared/mfa-settings";
 
 export const metadata: Metadata = { title: "Account Settings" };
 
 export default async function AdminAccountPage() {
   const { dbUser } = await getAdminSession();
-  const supabase = await createClient();
-  const { data: factorsData } = await supabase.auth.mfa.listFactors();
+  // Local development without Supabase (DEV_ADMIN_EMAIL): there is no account to manage.
+  const factorsData = isAuthConfigured()
+    ? (await (await createClient()).auth.mfa.listFactors()).data
+    : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">

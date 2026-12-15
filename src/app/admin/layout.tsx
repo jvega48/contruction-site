@@ -2,6 +2,9 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { AdminSidebar } from "@/components/admin/sidebar";
 import { AdminMobileNav } from "@/components/admin/mobile-nav";
 
+// Every admin page depends on who is signed in: never prerender one at build time.
+export const dynamic = "force-dynamic";
+
 export default async function AdminLayout({
   children,
 }: {

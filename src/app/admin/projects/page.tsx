@@ -1,81 +1,185 @@
 import Link from "next/link";
 import { Metadata } from "next";
-import { Plus } from "lucide-react";
+import { ImageIcon, Images, Plus, Search } from "lucide-react";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getAdminSession } from "@/lib/admin-auth";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { requireInvoicingPage } from "@/lib/invoicing/session";
+import { can } from "@/lib/invoicing/permissions";
+import { BtnLink, btn, fmtDate, inputCls } from "@/components/invoicing/ui";
+import { GalleryBadge } from "./gallery-badge";
+import { GALLERY_STATUSES, GALLERY_STATUS_LABEL, staffPhotoUrl } from "@/lib/projects/service";
 
 export const metadata: Metadata = { title: "Projects" };
 
-const statusColor: Record<string, string> = {
-  PLANNING: "bg-muted text-muted-foreground",
-  ACTIVE: "bg-secondary/15 text-secondary",
-  DELAYED: "bg-destructive/10 text-destructive",
-  ON_HOLD: "bg-muted text-muted-foreground",
-  COMPLETED: "bg-accent text-accent-foreground",
-  CANCELLED: "bg-destructive/10 text-destructive",
-};
+const SORTS = {
+  updated: { label: "Recently updated", order: [{ updatedAt: "desc" }] },
+  completed: { label: "Completion date", order: [{ completionDate: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }] },
+  name: { label: "Title A–Z", order: [{ name: "asc" }] },
+  created: { label: "Newest first", order: [{ createdAt: "desc" }] },
+} satisfies Record<string, { label: string; order: Prisma.ProjectOrderByWithRelationInput[] }>;
+type SortKey = keyof typeof SORTS;
 
-export default async function AdminProjectsPage() {
-  await getAdminSession();
+const PAGE_SIZE = 24;
 
-  const projects = await prisma.project.findMany({
-    orderBy: { updatedAt: "desc" },
-    include: { client: true, manager: true },
-  });
+export default async function AdminProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; category?: string; sort?: string; page?: string }>;
+}) {
+  const { dbUser } = await requireInvoicingPage("projects.view");
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 100);
+  const status = (GALLERY_STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as (typeof GALLERY_STATUSES)[number]) : null;
+  const category = (sp.category ?? "").trim().slice(0, 60) || null;
+  const sort: SortKey = sp.sort && sp.sort in SORTS ? (sp.sort as SortKey) : "updated";
+  const page = Math.max(1, Math.min(10_000, Number.parseInt(sp.page ?? "1", 10) || 1));
+
+  const where: Prisma.ProjectWhereInput = {
+    ...(status ? { galleryStatus: status } : { galleryStatus: { not: "ARCHIVED" } }),
+    ...(category ? { category: { equals: category, mode: "insensitive" } } : {}),
+    ...(q
+      ? {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { category: { contains: q, mode: "insensitive" } },
+            { location: { contains: q, mode: "insensitive" } },
+            { reference: { contains: q, mode: "insensitive" } },
+            { summary: { contains: q, mode: "insensitive" } },
+            { client: { contactName: { contains: q, mode: "insensitive" } } },
+            { client: { companyName: { contains: q, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
+  };
+
+  const [projects, total, counts, categories] = await Promise.all([
+    prisma.project.findMany({
+      where,
+      orderBy: SORTS[sort].order,
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        client: { select: { contactName: true, companyName: true, customerType: true } },
+        photos: { where: { isCover: true }, take: 1, select: { id: true, updatedAt: true } },
+        _count: { select: { photos: true, invoices: true } },
+      },
+    }),
+    prisma.project.count({ where }),
+    prisma.project.groupBy({ by: ["galleryStatus"], _count: { _all: true } }),
+    prisma.project.findMany({ where: { category: { not: null } }, distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
+  ]);
+  const countOf = (s: string) => counts.find((c) => c.galleryStatus === s)?._count._all ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const qs = (over: Record<string, string | number | null>) => {
+    const p = new URLSearchParams();
+    const base: Record<string, string | number | null> = { q: q || null, status, category, sort: sort === "updated" ? null : sort, page: null, ...over };
+    for (const [k, v] of Object.entries(base)) if (v !== null && v !== "") p.set(k, String(v));
+    const s = p.toString();
+    return s ? `/admin/projects?${s}` : "/admin/projects";
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Projects</h1>
-          <p className="text-muted-foreground">All active and completed projects.</p>
+          <p className="text-muted-foreground">Completed projects, their photos and what is on the website.</p>
         </div>
-        <Button nativeButton={false} render={<Link href="/admin/projects/new" />}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          New Project
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <BtnLink href="/admin/projects/gallery">
+            <Images /> Gallery
+          </BtnLink>
+          {can(dbUser.role, "projects.edit") && (
+            <BtnLink href="/admin/projects/new" variant="primary">
+              <Plus /> New project
+            </BtnLink>
+          )}
+        </div>
       </div>
 
+      <div className="flex flex-wrap gap-2 text-sm">
+        <Link href={qs({ status: null })} className={btn(status === null ? "dark" : "outline", "min-h-9")}>
+          Active ({countOf("DRAFT") + countOf("COMPLETED") + countOf("PUBLISHED")})
+        </Link>
+        {GALLERY_STATUSES.map((s) => (
+          <Link key={s} href={qs({ status: s })} className={btn(status === s ? "dark" : "outline", "min-h-9")}>
+            {GALLERY_STATUS_LABEL[s]} ({countOf(s)})
+          </Link>
+        ))}
+      </div>
+
+      <form className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem_auto]" role="search">
+        {status && <input type="hidden" name="status" value={status} />}
+        <label className="relative">
+          <span className="sr-only">Search projects</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input name="q" defaultValue={q} placeholder="Title, location, customer, reference…" className={`${inputCls} pl-9`} />
+        </label>
+        <select name="category" defaultValue={category ?? ""} className={inputCls} aria-label="Category">
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c.category} value={c.category!}>{c.category}</option>
+          ))}
+        </select>
+        <select name="sort" defaultValue={sort} className={inputCls} aria-label="Sort">
+          {Object.entries(SORTS).map(([k, v]) => (
+            <option key={k} value={k}>{v.label}</option>
+          ))}
+        </select>
+        <button className={btn("dark")} type="submit">Apply</button>
+      </form>
+
       {projects.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-muted-foreground">No projects yet.</CardContent>
-        </Card>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/40 text-left text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="p-3">Project</th>
-                <th className="p-3">Client</th>
-                <th className="p-3">Manager</th>
-                <th className="p-3">Budget</th>
-                <th className="p-3">Spent</th>
-                <th className="p-3">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {projects.map((project) => (
-                <tr key={project.id} className="border-b last:border-0 hover:bg-muted/30">
-                  <td className="p-3">
-                    <Link href={`/admin/projects/${project.id}`} className="font-medium hover:text-secondary">
-                      {project.name}
-                    </Link>
-                  </td>
-                  <td className="p-3">{project.client.contactName}</td>
-                  <td className="p-3">{project.manager?.fullName ?? "—"}</td>
-                  <td className="p-3">${Number(project.budget).toLocaleString()}</td>
-                  <td className="p-3">${Number(project.spent).toLocaleString()}</td>
-                  <td className="p-3">
-                    <Badge className={statusColor[project.status]}>{project.status.replace("_", " ")}</Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="rounded-xl border border-dashed bg-card p-10 text-center text-muted-foreground">
+          {q || category || status ? (
+            <>No projects match. <Link href="/admin/projects" className="underline">Clear filters</Link></>
+          ) : (
+            "No projects yet. Create one to start your completed-projects gallery."
+          )}
         </div>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {projects.map((p) => {
+            const cover = p.photos[0];
+            const customer = p.client ? (p.client.customerType === "BUSINESS" && p.client.companyName ? p.client.companyName : p.client.contactName) : null;
+            return (
+              <li key={p.id}>
+                <Link href={`/admin/projects/${p.id}`} className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs hover:shadow-md">
+                  <div className="aspect-[16/10] bg-muted">
+                    {cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`${staffPhotoUrl(cover.id)}?v=${cover.updatedAt.getTime()}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-muted-foreground"><ImageIcon className="size-8" /></div>
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1.5 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold">{p.name}</span>
+                      <GalleryBadge status={p.galleryStatus} />
+                    </div>
+                    <span className="text-sm text-muted-foreground">
+                      {[p.category, p.location].filter(Boolean).join(" · ") || "No category or location yet"}
+                    </span>
+                    {customer && <span className="text-sm">Customer: {customer}</span>}
+                    <span className="mt-auto pt-2 text-xs text-muted-foreground">
+                      {p._count.photos} photo{p._count.photos === 1 ? "" : "s"} · {p._count.invoices} invoice{p._count.invoices === 1 ? "" : "s"}
+                      {p.completionDate ? ` · completed ${fmtDate(p.completionDate)}` : ""}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {pages > 1 && (
+        <nav aria-label="Pages" className="flex items-center justify-center gap-3 text-sm">
+          {page > 1 ? <Link className={btn()} href={qs({ page: page - 1 })}>Previous</Link> : <span className={btn("outline", "opacity-50")}>Previous</span>}
+          <span>Page {page} of {pages}</span>
+          {page < pages ? <Link className={btn()} href={qs({ page: page + 1 })}>Next</Link> : <span className={btn("outline", "opacity-50")}>Next</span>}
+        </nav>
       )}
     </div>
   );
