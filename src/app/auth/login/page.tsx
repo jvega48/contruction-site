@@ -1,5 +1,8 @@
 import { Metadata } from "next";
-import { loginWithGoogle } from "@/app/auth/actions";
+import Link from "next/link";
+import { loginWithGoogle, loginWithPassword } from "@/app/auth/actions";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -26,13 +29,14 @@ export default async function LoginPage({
 }) {
   const { error, message, redirectTo } = await searchParams;
   const signIn = loginWithGoogle.bind(null, redirectTo);
+  const signInWithPassword = loginWithPassword.bind(null, redirectTo);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">JLRR Construction staff</CardTitle>
-          <CardDescription>Sign in with your approved Google account.</CardDescription>
+          <CardDescription>Sign in with the account JLRR Construction set up for you.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (
@@ -43,6 +47,31 @@ export default async function LoginPage({
           {message && (
             <p className="rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground">{message}</p>
           )}
+
+          <form action={signInWithPassword} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" name="email" type="email" autoComplete="username" required maxLength={254} />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                <Link href="/auth/reset-password" className="text-xs text-muted-foreground underline underline-offset-4">
+                  Forgot password?
+                </Link>
+              </div>
+              <Input id="password" name="password" type="password" autoComplete="current-password" required maxLength={256} />
+            </div>
+            <Button type="submit" className="h-11 w-full text-base">
+              Sign in
+            </Button>
+          </form>
+
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            or
+            <span className="h-px flex-1 bg-border" />
+          </div>
 
           <form action={signIn}>
             <Button variant="outline" type="submit" className="h-11 w-full gap-3 text-base">

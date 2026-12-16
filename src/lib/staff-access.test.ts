@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkStaffAccess, staffAccessList } from "./staff-access";
+import { checkStaffAccess, mustChangePassword, staffAccessList } from "./staff-access";
 
 const list = staffAccessList("Person.One@Example.com=administrator, person.two@example.com=OFFICE_MANAGER, bad, x@y.z=KING");
 
@@ -50,5 +50,43 @@ describe("staff access", () => {
   it("matches a mixed-case approved email against Google's lowercase address", () => {
     const l = staffAccessList("Staff.One@Example.com=PROJECT_MANAGER");
     expect(checkStaffAccess(user("staff.one@example.com"), l)).toEqual({ ok: true, email: "staff.one@example.com", role: "PROJECT_MANAGER" });
+  });
+  describe("provisioned email + password accounts", () => {
+    const l = staffAccessList("admin.one@example.com=ADMINISTRATOR");
+    function pw(opts: { marker?: unknown; confirmed?: boolean; inUserMetadata?: boolean; must?: boolean } = {}) {
+      return {
+        email: "admin.one@example.com",
+        email_confirmed_at: opts.confirmed === false ? undefined : "2026-12-15T00:00:00Z",
+        app_metadata: {
+          provider: "email",
+          ...(opts.inUserMetadata ? {} : { jlrr_staff: opts.marker ?? true }),
+          ...(opts.must ? { must_change_password: true } : {}),
+        },
+        user_metadata: opts.inUserMetadata ? { jlrr_staff: true } : {},
+        identities: [{ provider: "email", identity_data: { email: "admin.one@example.com" } }],
+      } as never;
+    }
+
+    it("lets a provisioned, confirmed, listed account in with its listed role", () => {
+      expect(checkStaffAccess(pw(), l)).toEqual({ ok: true, email: "admin.one@example.com", role: "ADMINISTRATOR" });
+    });
+    it("refuses a self-registered account (no server-only marker), even if listed", () => {
+      expect(checkStaffAccess(pw({ marker: false }), l).ok).toBe(false);
+      expect(checkStaffAccess(pw({ marker: "true" }), l).ok).toBe(false);
+    });
+    it("ignores a marker the user wrote into their own user_metadata", () => {
+      expect(checkStaffAccess(pw({ inUserMetadata: true }), l).ok).toBe(false);
+    });
+    it("refuses an unconfirmed email", () => {
+      expect(checkStaffAccess(pw({ confirmed: false }), l).ok).toBe(false);
+    });
+    it("refuses a provisioned account that is not on the list", () => {
+      expect(checkStaffAccess(pw(), staffAccessList("someone.else@example.com=ADMINISTRATOR"))).toEqual({ ok: false, reason: "not_listed" });
+    });
+    it("reads the first-login flag only from app_metadata", () => {
+      expect(mustChangePassword(pw({ must: true }))).toBe(true);
+      expect(mustChangePassword(pw())).toBe(false);
+      expect(mustChangePassword({ app_metadata: { must_change_password: "true" } } as never)).toBe(false);
+    });
   });
 });

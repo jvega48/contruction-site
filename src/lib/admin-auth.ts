@@ -4,7 +4,7 @@ import { createClient as createSupabaseServerClient } from "@/lib/supabase/serve
 import { devAdminEmail, isAuthConfigured } from "@/lib/auth-config";
 import { prisma } from "@/lib/prisma";
 import { requireAal2 } from "@/lib/mfa";
-import { checkStaffAccess } from "@/lib/staff-access";
+import { checkStaffAccess, mustChangePassword } from "@/lib/staff-access";
 
 const STAFF_ROLES = [
   "ADMINISTRATOR",
@@ -17,7 +17,7 @@ const STAFF_ROLES = [
 
 /**
  * Staff access is decided on the server by STAFF_ACCESS (see staff-access.ts):
- * an approved, verified Google account gets a User row with the listed role,
+ * an approved, verified account (Google, or a provisioned email + password) gets a User row with the listed role,
  * linked to its Supabase auth id. Everyone else is signed out. User.id (the
  * Prisma key used by every relation) never changes.
  */
@@ -50,6 +50,13 @@ export const getAdminSession = cache(async () => {
   const access = checkStaffAccess(authUser);
   if (!access.ok) {
     redirect("/auth/denied");
+  }
+
+  // An administrator-issued temporary password must be replaced before any
+  // staff page, action or file route can be used. The flag lives in
+  // app_metadata (server-only) and is cleared only by updateOwnPassword.
+  if (mustChangePassword(authUser)) {
+    redirect("/auth/update-password?first=1");
   }
 
   const fullName = (authUser.user_metadata?.full_name as string | undefined) ?? access.email;

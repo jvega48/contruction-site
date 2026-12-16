@@ -2,11 +2,85 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { absoluteUrl, safeRedirectPath } from "@/lib/site";
+import { ACCESS_DENIED_MESSAGE, checkStaffAccess, mustChangePassword } from "@/lib/staff-access";
+import { passwordProblem } from "@/lib/password-policy";
 
-/** Accounts are not self-created: staff sign in with an approved Google account. */
+/** Accounts are not self-created: an administrator provisions staff accounts. */
 export async function signup() {
-  redirect("/auth/login?message=" + encodeURIComponent("Staff sign in with their approved Google account."));
+  redirect("/auth/login?message=" + encodeURIComponent("Staff accounts are created by JLRR Construction. Sign in with the account you were given."));
+}
+
+const BAD_LOGIN = "That email and password do not match an approved staff account.";
+
+/**
+ * Email + password sign-in. Only provisioned staff accounts on STAFF_ACCESS
+ * keep a session (checked here and again on every staff request); anyone
+ * else is signed straight back out. Error messages don't reveal which part
+ * was wrong.
+ */
+export async function loginWithPassword(redirectTo: string | undefined, formData: FormData) {
+  const next = safeRedirectPath(redirectTo, "/admin");
+  const back = (error: string): never =>
+    redirect(`/auth/login?error=${encodeURIComponent(error)}&redirectTo=${encodeURIComponent(next)}`);
+
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  if (!email || !password || email.length > 254 || password.length > 256) back(BAD_LOGIN);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) {
+    back(error?.status === 429 ? "Too many attempts. Wait a few minutes and try again." : BAD_LOGIN);
+    return;
+  }
+  if (!checkStaffAccess(data.user).ok) {
+    await supabase.auth.signOut();
+    back(ACCESS_DENIED_MESSAGE);
+  }
+  if (mustChangePassword(data.user)) redirect("/auth/update-password?first=1");
+  redirect(next);
+}
+
+/**
+ * Sets the signed-in person's own password (first sign-in, or after a reset
+ * link). Validated here on the server. The first-login flag is cleared only
+ * after Supabase has accepted the new password, and only by the server.
+ */
+export async function updateOwnPassword(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    redirect("/auth/login?error=" + encodeURIComponent("Your session has expired. Sign in again or request a new reset link."));
+  }
+
+  const first = mustChangePassword(user) ? "first=1&" : "";
+  const problem = passwordProblem(String(formData.get("password") ?? ""), String(formData.get("confirm") ?? ""), user.email);
+  if (problem) redirect(`/auth/update-password?${first}error=${encodeURIComponent(problem)}`);
+
+  const { error } = await supabase.auth.updateUser({ password: String(formData.get("password")) });
+  if (error) {
+    const message = error.code === "same_password" ? "Choose a password different from the current one." : "The password could not be changed. Try again.";
+    redirect(`/auth/update-password?${first}error=${encodeURIComponent(message)}`);
+  }
+
+  if (mustChangePassword(user)) {
+    const cleared = supabaseAdmin
+      ? await supabaseAdmin.auth.admin.updateUserById(user.id, {
+          app_metadata: { ...user.app_metadata, must_change_password: false },
+        })
+      : { error: new Error("SUPABASE_SERVICE_ROLE_KEY is not configured") };
+    if (cleared.error) {
+      console.error("[auth] could not clear must_change_password", cleared.error.message);
+      redirect(`/auth/update-password?${first}error=${encodeURIComponent("Your new password was saved, but access could not be unlocked. Contact the administrator.")}`);
+    }
+  }
+
+  if (checkStaffAccess(user).ok) redirect("/admin");
+  redirect("/auth/login?message=" + encodeURIComponent("Password updated. Please sign in."));
 }
 
 export async function requestPasswordReset(formData: FormData) {
