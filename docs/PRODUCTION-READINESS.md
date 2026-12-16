@@ -203,3 +203,31 @@ afterwards (nothing is deleted).
   History search and filters, PDF download, audit history. Create invoices
   only when a real one is due; no fake production transactions.
 - Mobile: repeat the photo upload from a phone.
+
+## 6. Staff accounts: email + password (added 2026-12-15)
+
+Staff can sign in with email + password or with Google. Both are limited
+to `STAFF_ACCESS`; password accounts must also have been created by
+`scripts/provision-staff.mjs` (server-only marker `app_metadata.jlrr_staff`),
+so an account someone registers for themselves is refused.
+
+1. OWNER: put `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and
+   `SUPABASE_SERVICE_ROLE_KEY` of project `bgxquoxcxuvnrldzbguf` in
+   `.env.local` (git-ignored; never commit it).
+2. `node scripts/provision-staff.mjs --dry-run <email> <email>`, then without
+   `--dry-run`. Each account gets a random 32-character temporary password
+   that is never shown or stored, and `must_change_password = true`.
+3. Each person gets in by proving they own the address: "Continue with
+   Google" (Gmail) or "Forgot password?" (Supabase emails a one-time link;
+   its built-in mailer only reaches members of the Supabase organization
+   until a mail provider is configured). They must then choose their own
+   password (12+ characters) before any staff page, action, file or API
+   call works. The flag is cleared only by the server.
+4. Vercel → Production: `STAFF_ACCESS="<email>=ADMINISTRATOR, <email>=ADMINISTRATOR"`
+   (roles decided 2026-12-15; addresses in the owner's private notes).
+5. After both administrators have signed in once: Supabase → Authentication
+   → turn off "Allow new users to sign up".
+
+Redirects: Supabase Auth accepts any address on the Site URL's own host
+(same scheme, host and port), so `/auth/callback?redirectTo=%2F…` is
+accepted; no wildcard is needed.
