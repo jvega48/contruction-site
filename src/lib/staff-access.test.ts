@@ -40,4 +40,15 @@ describe("staff access", () => {
   it("refuses everyone when the list is empty", () => {
     expect(checkStaffAccess(user("person.one@example.com"), staffAccessList("")).ok).toBe(false);
   });
+  it("grants nothing to an approved email whose role is still pending", () => {
+    const pending = staffAccessList("staff.one@example.com=PENDING, staff.two@example.com, staff.three@example.com=");
+    expect(pending.size).toBe(0);
+    expect(checkStaffAccess(user("staff.one@example.com"), pending)).toEqual({ ok: false, reason: "not_listed" });
+    expect(checkStaffAccess(user("staff.two@example.com"), pending)).toEqual({ ok: false, reason: "not_listed" });
+  });
+
+  it("matches a mixed-case approved email against Google's lowercase address", () => {
+    const l = staffAccessList("Staff.One@Example.com=PROJECT_MANAGER");
+    expect(checkStaffAccess(user("staff.one@example.com"), l)).toEqual({ ok: true, email: "staff.one@example.com", role: "PROJECT_MANAGER" });
+  });
 });

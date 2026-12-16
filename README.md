@@ -114,11 +114,11 @@ Useful scripts:
 **Recommended path: Vercel (app) + Neon (database) + Supabase (auth/storage).** All three have working free tiers.
 
 1. **Create a Neon database** at [neon.tech](https://neon.tech) — copy the **pooled** connection string (hostname contains `-pooler`).
-2. **Create a Supabase project** at [supabase.com](https://supabase.com) — copy the Project URL, anon key, and service_role key from **Project Settings → API**. Create a public storage bucket named `documents` (**Storage → New bucket**).
+2. **Create a Supabase project** at [supabase.com](https://supabase.com) — copy the Project URL, anon key, and service_role key from **Project Settings → API**. For JLRR, staff files live in the **private** `invoice-files` bucket (see [`docs/PRODUCTION-READINESS.md`](./docs/PRODUCTION-READINESS.md)); do not create a public bucket for customer documents.
 3. **Deploy to Vercel:** import the repo, set the environment variables from the table below in **Project Settings → Environment Variables**, deploy.
 **Custom domain (jlrrconstruction.com), DNS, Supabase URLs and email:** follow [`docs/CUSTOM-DOMAIN.md`](./docs/CUSTOM-DOMAIN.md). Run `npm run check:domain` before and after DNS changes.
 
-4. **Run setup once against the production database:** locally, point `.env.local` at the production `DATABASE_URL` and Supabase project, then run `npm run setup` (or run `npx prisma db push` + `npx prisma db seed` directly) to create the schema and seed demo data.
+4. **Database: do NOT run `npm run setup`, `prisma db push` or `prisma db seed` against production.** Production schema changes go only through the reviewed migrations in `prisma/migrations`, after a verified backup, following [`docs/PRODUCTION-READINESS.md`](./docs/PRODUCTION-READINESS.md).
 
 No Dockerfile changes are needed to deploy elsewhere that runs a Node.js
 server (Railway, Render, Fly.io) — `Dockerfile` produces a

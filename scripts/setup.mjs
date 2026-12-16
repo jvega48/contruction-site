@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// One-command bootstrap: validates .env.local, applies the DB schema,
-// seeds demo data, and (optionally) creates matching demo login accounts.
+// One-command bootstrap for a LOCAL or throwaway database: validates
+// .env.local and applies the committed migrations. Demo data and demo logins
+// only with --with-demo-data. Never run it against production.
 // Usage: npm run setup
 import { existsSync, copyFileSync } from "node:fs";
 import { execSync } from "node:child_process";
@@ -63,50 +64,45 @@ const childEnv = { ...process.env, ...env };
 step("Generating Prisma client...");
 execSync("npx prisma generate", { stdio: "inherit", cwd: root });
 
-// 4. Apply schema to the database
-// `db push` is used instead of `migrate deploy` because this repo ships
-// schema.prisma without a committed migration history (see README > Known
-// Limitations) — push is the correct tool for a schema with no migrations.
-// If you've since added a prisma/migrations directory, switch this to
-// `npx prisma migrate deploy`.
-step("Applying database schema (prisma db push)...");
+// 4. Apply the committed migrations (prisma/migrations). `db push` is NOT
+// used any more: it bypasses the migration history and can alter or drop
+// columns to match the schema. A database created earlier with `db push`
+// must be baselined first; see docs/PRODUCTION-READINESS.md. Never point
+// this script at production.
+const withDemo = process.argv.includes("--with-demo-data");
+step("Applying database migrations (prisma migrate deploy)...");
 try {
-  execSync("npx prisma db push", { stdio: "inherit", cwd: root, env: childEnv });
+  execSync("npx prisma migrate deploy", { stdio: "inherit", cwd: root, env: childEnv });
 } catch {
   fail(
-    "Could not connect to the database. Double-check DATABASE_URL in .env.local " +
-      "(use the pooled connection string for Neon, and make sure sslmode=require is present)."
+    "Migrations could not be applied. Check DATABASE_URL in .env.local. If this database was created\n" +
+      "with `prisma db push` before migrations existed, follow docs/PRODUCTION-READINESS.md instead."
   );
 }
 
-// 5. Seed demo data, but only on a fresh database (seed.ts is not idempotent —
-// re-running it against an already-seeded DB will hit unique constraint errors).
-step("Checking whether the database already has data...");
-let alreadySeeded = false;
-try {
-  const result = execSync("npx tsx scripts/check-seeded.mjs", { cwd: root, env: childEnv });
-  alreadySeeded = parseInt(result.toString().trim(), 10) > 0;
-} catch {
-  // If the count check itself fails, fall through and attempt to seed anyway.
-}
-
-if (alreadySeeded) {
-  console.log("  Database already has data — skipping seed. Run `npx prisma db seed` manually to force it.");
+// 5. Demo data and demo logins only when explicitly asked for, on a fresh,
+// non-production database: `npm run setup -- --with-demo-data`.
+if (!withDemo) {
+  console.log("\n  No demo data loaded (pass --with-demo-data on a throwaway database to load it).");
 } else {
-  step("Seeding demo data...");
-  execSync("npx prisma db seed", { stdio: "inherit", cwd: root, env: childEnv });
-}
-
-// 6. Optionally create matching Supabase auth accounts for the seeded users
-if (env.SUPABASE_SERVICE_ROLE_KEY && !env.SUPABASE_SERVICE_ROLE_KEY.includes("your-service-role-key")) {
-  step("Creating demo Supabase auth accounts (npm run seed:auth)...");
-  execSync("node scripts/create-demo-users.mjs", { stdio: "inherit", cwd: root, env: childEnv });
-} else {
-  console.log(
-    "\n  Skipping demo auth account creation — SUPABASE_SERVICE_ROLE_KEY not set.\n" +
-      "  Set it and run `npm run seed:auth` to create working demo logins,\n" +
-      "  or sign up manually at /auth/signup."
-  );
+  step("Checking whether the database already has data...");
+  let alreadySeeded = false;
+  try {
+    const result = execSync("npx tsx scripts/check-seeded.mjs", { cwd: root, env: childEnv });
+    alreadySeeded = parseInt(result.toString().trim(), 10) > 0;
+  } catch {
+    fail("Could not check the database for existing data; not seeding.");
+  }
+  if (alreadySeeded) {
+    console.log("  Database already has data — skipping demo seed.");
+  } else {
+    step("Seeding demo data...");
+    execSync("npx prisma db seed", { stdio: "inherit", cwd: root, env: childEnv });
+    if (env.SUPABASE_SERVICE_ROLE_KEY && !env.SUPABASE_SERVICE_ROLE_KEY.includes("your-service-role-key")) {
+      step("Creating demo Supabase auth accounts (npm run seed:auth)...");
+      execSync("node scripts/create-demo-users.mjs", { stdio: "inherit", cwd: root, env: childEnv });
+    }
+  }
 }
 
 console.log("\n✔ Setup complete. Run `npm run dev` and open http://localhost:3000\n");

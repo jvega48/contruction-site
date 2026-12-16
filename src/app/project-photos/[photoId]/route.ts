@@ -9,10 +9,15 @@ import { getFile } from "@/lib/invoicing/storage";
 export async function GET(_request: Request, { params }: { params: Promise<{ photoId: string }> }) {
   const { photoId } = await params;
   if (!/^[0-9a-f-]{36}$/.test(photoId)) return new Response("Not found", { status: 404 });
-  const photo = await prisma.projectPhoto.findFirst({
-    where: { id: photoId, showOnSite: true, project: { galleryStatus: "PUBLISHED" } },
-    select: { storagePath: true, contentType: true },
-  });
+  const photo = await prisma.projectPhoto
+    .findFirst({
+      where: { id: photoId, showOnSite: true, project: { galleryStatus: "PUBLISHED" } },
+      select: { storagePath: true, contentType: true },
+    })
+    .catch((e) => {
+      console.error("[project-photo] lookup failed", e);
+      return null;
+    });
   if (!photo) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
   try {
     const bytes = await getFile(photo.storagePath);
