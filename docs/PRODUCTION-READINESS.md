@@ -97,6 +97,17 @@ Never run `prisma db push`, `prisma migrate reset`, `prisma db seed` or
 
 ## 2. Supabase (auth + private file storage)
 
+**Status (2026-12-15):** organization "JLRR Construction" (Free plan) and
+project "JLRR Construction" created: reference `bgxquoxcxuvnrldzbguf`, URL
+`https://bgxquoxcxuvnrldzbguf.supabase.co`, region West US (North
+California, `us-west-1`), status Healthy. Data API turned off at creation (the
+app uses Supabase only for sign-in and storage); RLS on new tables on.
+Bucket `invoice-files` created: private, 0 policies, 5 MB limit, JPEG/PNG
+only (the app itself allows 4 MB). Anonymous requests to it are refused.
+Anonymous sign-ins and manual linking are off. Steps 1, 2 (keys exist, not
+yet copied anywhere) and 6 below are done; Google provider (3–4), URL
+configuration (5) and the Vercel variables are not.
+
 Use a **new** Supabase project for JLRR (OWNER creates it; free plan). Do not
 reuse the existing unrelated projects.
 
