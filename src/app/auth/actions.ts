@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { absoluteUrl, safeRedirectPath } from "@/lib/site";
 import { ACCESS_DENIED_MESSAGE, checkStaffAccess, mustChangePassword } from "@/lib/staff-access";
 import { passwordProblem } from "@/lib/password-policy";
+import { flags } from "@/lib/flags";
 
 /** Accounts are not self-created: an administrator provisions staff accounts. */
 export async function signup() {
@@ -83,28 +84,43 @@ export async function updateOwnPassword(formData: FormData) {
   redirect("/auth/login?message=" + encodeURIComponent("Password updated. Please sign in."));
 }
 
+/**
+ * Emails a one-time reset link. The answer is the same whether or not the
+ * address has an account, so this page can't be used to find staff emails.
+ */
 export async function requestPasswordReset(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    redirect(`/auth/reset-password?error=${encodeURIComponent("Enter a valid email address.")}`);
+  }
   const supabase = await createClient();
 
-  const { error } = await supabase.auth.resetPasswordForEmail(
-    formData.get("email") as string,
-    {
-      // The callback exchanges the recovery code for a session first;
-      // without that, /auth/update-password has no session to update.
-      redirectTo: absoluteUrl("/auth/callback?redirectTo=/auth/update-password"),
-    }
-  );
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    // The callback exchanges the recovery code for a session first;
+    // without that, /auth/update-password has no session to update.
+    redirectTo: absoluteUrl("/auth/callback?redirectTo=/auth/update-password"),
+  });
 
   if (error) {
-    redirect(`/auth/reset-password?error=${encodeURIComponent(error.message)}`);
+    console.error("[auth] password reset request failed", error.status, error.code);
+    if (error.status === 429) {
+      redirect(`/auth/reset-password?error=${encodeURIComponent("Too many reset requests. Wait a few minutes and try again.")}`);
+    }
   }
 
-  redirect("/auth/reset-password?message=Check your email for a reset link");
+  redirect(
+    "/auth/reset-password?message=" +
+      encodeURIComponent("If that address belongs to a staff account, a reset link is on its way. It expires soon, so use it right away."),
+  );
 }
 
 export async function loginWithGoogle(redirectTo?: string) {
-  const supabase = await createClient();
   const next = safeRedirectPath(redirectTo, "/admin");
+  // Google sign-in is a later release; refuse even if someone posts to this action directly.
+  if (!flags.googleSignIn) {
+    redirect(`/auth/login?error=${encodeURIComponent("Sign in with your email and password.")}&redirectTo=${encodeURIComponent(next)}`);
+  }
+  const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

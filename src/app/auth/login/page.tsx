@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { flags } from "@/lib/flags";
 
 export const metadata: Metadata = {
   title: "Staff sign in",
@@ -67,18 +68,22 @@ export default async function LoginPage({
             </Button>
           </form>
 
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            or
-            <span className="h-px flex-1 bg-border" />
-          </div>
+          {flags.googleSignIn && (
+            <>
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                or
+                <span className="h-px flex-1 bg-border" />
+              </div>
 
-          <form action={signIn}>
-            <Button variant="outline" type="submit" className="h-11 w-full gap-3 text-base">
-              <GoogleMark />
-              Continue with Google
-            </Button>
-          </form>
+              <form action={signIn}>
+                <Button variant="outline" type="submit" className="h-11 w-full gap-3 text-base">
+                  <GoogleMark />
+                  Continue with Google
+                </Button>
+              </form>
+            </>
+          )}
 
           <p className="text-center text-xs text-muted-foreground">
             Access is limited to accounts approved by JLRR Construction. Other accounts are refused.
