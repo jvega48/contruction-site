@@ -102,10 +102,9 @@ export async function requestPasswordReset(formData: FormData) {
   });
 
   if (error) {
+    // Logged for staff, never shown: a different answer (e.g. "too many
+    // requests", which only happens for real accounts) would reveal who has one.
     console.error("[auth] password reset request failed", error.status, error.code);
-    if (error.status === 429) {
-      redirect(`/auth/reset-password?error=${encodeURIComponent("Too many reset requests. Wait a few minutes and try again.")}`);
-    }
   }
 
   redirect(

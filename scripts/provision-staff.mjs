@@ -125,7 +125,9 @@ console.log(`Supabase project: ${new URL(url).host}${dryRun ? "  (dry run: nothi
 
 if (statusOnly) {
   for (const email of emails) {
-    const u = await findUser(email);
+    const listedUser = await findUser(email);
+    // listUsers leaves out identities; read the full record.
+    const u = listedUser ? ((await supabase.auth.admin.getUserById(listedUser.id)).data?.user ?? listedUser) : null;
     if (!u) {
       console.log(`${email}\n  account: NOT FOUND in Supabase Auth\n  STAFF_ACCESS (local): ${roles.get(email) ?? "not listed"}`);
       continue;
