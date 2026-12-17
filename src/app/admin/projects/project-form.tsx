@@ -98,10 +98,10 @@ export function ProjectForm({
 
       <Panel title="Public details" description="Shown on the website once the project is published.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Project title" htmlFor="name" className="sm:col-span-2" hint={err("name")}>
+          <Field label="Project name" htmlFor="name" className="sm:col-span-2" hint={err("name")}>
             <input id="name" required className={inputCls} value={v.name} onChange={(e) => set("name", e.target.value)} maxLength={160} />
           </Field>
-          <Field label="Category" htmlFor="category" hint={err("category") || "Pick one or type your own."}>
+          <Field label="Project type" htmlFor="category" hint={err("category") || "Pick one (Residential, Roofing, Remodeling…) or type your own."}>
             <input id="category" list="project-categories" className={inputCls} value={v.category} onChange={(e) => set("category", e.target.value)} maxLength={60} />
             <datalist id="project-categories">
               {categories.map((c) => (

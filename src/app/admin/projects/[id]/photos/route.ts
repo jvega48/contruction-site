@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/admin-auth";
 import { can } from "@/lib/invoicing/permissions";
 import { MAX_UPLOAD_BYTES, putFile, removeFile, sniffImage, storageDriver, STORAGE_NOT_CONFIGURED } from "@/lib/invoicing/storage";
-import { MAX_PROJECT_PHOTOS } from "@/lib/projects/service";
+import { MAX_PROJECT_PHOTOS, photoCategorySchema } from "@/lib/projects/service";
 
 export const maxDuration = 30;
 
@@ -46,6 +46,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!existing && project._count.photos >= MAX_PROJECT_PHOTOS) {
     return json({ error: `A project can have at most ${MAX_PROJECT_PHOTOS} photos.` }, 409);
   }
+  // Before / After / During / Other. Optional on upload (defaults to Other); a replaced photo keeps its own.
+  const rawCategory = String(form.get("category") ?? "").trim();
+  const category = rawCategory ? photoCategorySchema.safeParse(rawCategory) : null;
+  if (category && !category.success) return json({ error: "Choose Before, After, During construction or Other." }, 400);
 
   const file = form.get("file");
   if (!(file instanceof File)) return json({ error: "Choose a photo to upload." }, 400);
@@ -54,7 +58,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const kind = sniffImage(bytes);
-  if (!kind) return json({ error: "Only JPEG and PNG photos can be uploaded." }, 415);
+  if (!kind) return json({ error: "Only JPEG, PNG or WebP photos can be uploaded." }, 415);
 
   const storagePath = `projects/${project.id}/${randomUUID()}.${kind.ext}`;
   try {
@@ -78,13 +82,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   let photo;
   try {
     if (existing) {
-      photo = await prisma.projectPhoto.update({ where: { id: existing.id }, data });
+      photo = await prisma.projectPhoto.update({
+        where: { id: existing.id },
+        data: { ...data, ...(category?.success ? { category: category.data } : {}) },
+      });
     } else {
       const caption = String(form.get("caption") ?? "").trim().slice(0, 300) || null;
       photo = await prisma.$transaction(async (tx) => {
         const hasCover = await tx.projectPhoto.count({ where: { projectId: project.id, isCover: true } });
         return tx.projectPhoto.create({
-          data: { ...data, projectId: project.id, caption, position: project._count.photos, isCover: hasCover === 0 },
+          data: {
+            ...data,
+            projectId: project.id,
+            caption,
+            category: category?.success ? category.data : "OTHER",
+            position: project._count.photos,
+            isCover: hasCover === 0,
+          },
         });
       });
     }
@@ -106,6 +120,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       fileName: photo.fileName,
       caption: photo.caption,
       description: photo.description,
+      category: photo.category,
       isCover: photo.isCover,
       showOnSite: photo.showOnSite,
       sizeBytes: photo.sizeBytes,

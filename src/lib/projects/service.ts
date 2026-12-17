@@ -12,8 +12,21 @@ export const GALLERY_STATUS_LABEL: Record<GalleryStatus, string> = {
   ARCHIVED: "Archived",
 };
 
-/** Suggested categories; staff may type another. */
-export const PROJECT_CATEGORIES = ["Residential", "Commercial", "Remodeling", "Industrial", "Repairs", "Other"] as const;
+/** Suggested project types (stored in Project.category); staff may type another. */
+export const PROJECT_CATEGORIES = [
+  "Residential",
+  "Commercial",
+  "Roofing",
+  "Remodeling",
+  "Renovation",
+  "New Construction",
+  "Concrete",
+  "Industrial",
+  "Repairs",
+  "Other",
+] as const;
+
+export * from "./photo-categories";
 
 export const MAX_PROJECT_PHOTOS = 60;
 
@@ -117,7 +130,7 @@ export const publicProjectSelect = {
   photos: {
     where: { showOnSite: true },
     orderBy: [{ isCover: "desc" }, { position: "asc" }],
-    select: { id: true, caption: true, description: true, width: true, height: true, isCover: true },
+    select: { id: true, caption: true, description: true, category: true, width: true, height: true, isCover: true },
   },
 } satisfies Prisma.ProjectSelect;
 

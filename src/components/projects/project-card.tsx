@@ -6,6 +6,7 @@ import { formatCompletion, publicPhotoUrl, type PublicProject } from "@/lib/proj
 export function ProjectCard({ project }: { project: PublicProject }) {
   const cover = project.photos[0];
   const completed = formatCompletion(project.completionDate);
+  const hasBeforeAfter = project.photos.some((p) => p.category === "BEFORE") && project.photos.some((p) => p.category === "AFTER");
   return (
     <Link
       href={`/portfolio/${project.slug}`}
@@ -30,8 +31,15 @@ export function ProjectCard({ project }: { project: PublicProject }) {
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
-        {project.category && (
-          <span className="w-fit rounded-full bg-secondary/15 px-2.5 py-0.5 text-xs font-semibold text-secondary">{project.category}</span>
+        {(project.category || hasBeforeAfter) && (
+          <div className="flex flex-wrap gap-2">
+            {project.category && (
+              <span className="w-fit rounded-full bg-secondary/15 px-2.5 py-0.5 text-xs font-semibold text-secondary">{project.category}</span>
+            )}
+            {hasBeforeAfter && (
+              <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Before &amp; After</span>
+            )}
+          </div>
         )}
         <h3 className="font-semibold group-hover:text-secondary">{project.name}</h3>
         {project.summary && <p className="line-clamp-3 text-sm text-muted-foreground">{project.summary}</p>}

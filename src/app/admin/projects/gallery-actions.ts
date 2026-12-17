@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireInvoicing } from "@/lib/invoicing/session";
 import { can } from "@/lib/invoicing/permissions";
 import { removeFile } from "@/lib/invoicing/storage";
-import { projectSchema, publishProblems, uniqueSlug } from "@/lib/projects/service";
+import { photoCategorySchema, projectSchema, publishProblems, uniqueSlug } from "@/lib/projects/service";
 
 export type ProjectActionResult = { ok: true; id?: string } | { error: string; fieldErrors?: Record<string, string> };
 
@@ -113,12 +113,19 @@ const photoSchema = z.object({
   caption: z.string().trim().max(300).transform((v) => v || null),
   description: z.string().trim().max(1000).transform((v) => v || null),
   showOnSite: z.boolean(),
+  category: photoCategorySchema.optional(),
 });
 
 export async function updateProjectPhoto(photoId: string, raw: unknown): Promise<ProjectActionResult> {
   const { dbUser } = await requireInvoicing("projects.edit");
   const parsed = photoSchema.safeParse(raw);
-  if (!parsed.success) return { error: "Captions are limited to 300 characters and descriptions to 1,000." };
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues.some((i) => i.path[0] === "category")
+        ? "Choose Before, After, During construction or Other."
+        : "Captions are limited to 300 characters and descriptions to 1,000.",
+    };
+  }
   const photo = await prisma.projectPhoto.findUnique({
     where: { id: photoId },
     include: { project: { select: { id: true, slug: true, galleryStatus: true, photos: { select: { id: true, showOnSite: true } } } } },

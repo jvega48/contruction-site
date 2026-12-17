@@ -12,11 +12,25 @@ be linked to it.
   job-site address, budget, internal notes.
 - **Status** (gallery): Draft → Completed → Published → Archived. New projects
   start as private drafts. Nothing is ever deleted by these changes.
-- **Photos**: drag-and-drop or choose several, or take a photo on a phone.
-  Resized in the browser (max 2000 px, JPEG, location data removed), checked
-  again on the server (real JPEG/PNG bytes only, 4 MB, 60 per project), stored
-  in the private storage bucket under `projects/`. Caption, description, cover
-  photo, order, replace, remove, and "Show on the website" per photo.
+- **Project type** is the `category` field (Residential, Commercial, Roofing,
+  Remodeling, Renovation, New Construction, Concrete, Industrial, Repairs,
+  Other, or any type staff type in).
+- **Photos**: drag-and-drop or choose several (JPEG, PNG or WebP, up to 30 MB
+  each), or take a photo on a phone. Picked photos are first shown as
+  previews, **not saved**: each must be labelled **Before, After, During
+  construction or Other** ("Label all as" sets them together), and can be
+  removed, before "Upload" saves them. Wrong types and oversized files are
+  refused with a message; failed uploads stay listed with the reason for a
+  retry. Resized in the browser (max 2000 px, JPEG, location data removed),
+  checked again on the server (real JPEG/PNG bytes only, 4 MB, 60 per
+  project), stored in the private storage bucket under `projects/`. Label,
+  caption, description, cover photo, order, replace (keeps the label),
+  remove, and "Show on the website" per photo. Filter chips show the photos
+  of one label.
+- **Public page**: Before and After photos are shown side by side in pairs
+  (1st Before with 1st After, and so on, in the staff-chosen order), then
+  During construction, then other photos. Every image carries its label. The
+  gallery card shows a "Before & After" tag when the project has both.
 - **Preview** shows exactly the public page, built from public fields only.
 - **Search / filter / sort** by title, category, location, customer or
   reference; status and category filters; sort by updated, completion date,
@@ -86,6 +100,10 @@ relaxation is `Project.clientId` becoming optional; the customer foreign key
 keeps `ON DELETE RESTRICT`. A reviewed manual rollback is in
 `prisma/rollback/20261216000000_projects_gallery.down.sql` (not run
 automatically; it drops the gallery data, so back up first).
+
+Migration `20261217000000_project_photo_category` is additive: new
+`PhotoCategory` enum and `ProjectPhoto.category` (NOT NULL, default
+`OTHER`, so existing photos become Other). Nothing is dropped or rewritten.
 
 Production needs `prisma migrate deploy` (after the `0_init` baseline step in
 `docs/INVOICING.md`) and Supabase storage before projects can be used there.

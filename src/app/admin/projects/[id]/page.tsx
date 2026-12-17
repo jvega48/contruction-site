@@ -177,7 +177,7 @@ export default async function AdminProjectDetailPage({
 
       <Panel
         title={`Photos (${project.photos.length})`}
-        description="The cover photo leads the gallery card. Photos marked Private stay staff-only."
+        description="Label every photo Before, After, During construction or Other. Before and After photos are shown side by side on the website. The cover photo leads the gallery card. Photos marked Private stay staff-only."
       >
         <ProjectPhotos
           projectId={project.id}
@@ -188,6 +188,7 @@ export default async function AdminProjectDetailPage({
             fileName: p.fileName,
             caption: p.caption,
             description: p.description,
+            category: p.category,
             isCover: p.isCover,
             showOnSite: p.showOnSite,
             sizeBytes: p.sizeBytes,
