@@ -1,5 +1,9 @@
 # JLRR Construction
 
+> **Running the live site?** Start with [`docs/OPERATIONS.md`](./docs/OPERATIONS.md):
+> production setup, admin access, projects/photos, invoices, backups and open
+> security actions.
+
 A full construction-management SaaS platform: marketing site, client
 portal, admin dashboard (CRM, project management, estimating, invoicing,
 scheduling, equipment/inventory, reporting, CMS), employee portal, and a

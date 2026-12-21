@@ -7,24 +7,10 @@ been run against production.
 
 ## 0. What production is today
 
-- Vercel project `contruction-site`, deploys from `main` (currently `66139dc`).
-- Production environment variables: `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`
-  only. No Supabase variables, so `/admin`, `/auth/*` and the portals show
-  "not configured"; the public site runs without login.
-- No database is attached through Vercel (no Vercel storage, no integrations):
-  `DATABASE_URL` points to an external PostgreSQL host. **Which provider is
-  not yet confirmed.** To find out without exposing the value: Vercel →
-  Project → Settings → Environment Variables → `DATABASE_URL` → reveal, and
-  read only the host name (`…neon.tech` = Neon, `…supabase.co` /
-  `…pooler.supabase.com` = Supabase, other = ask). Do not paste the full
-  string anywhere.
-- The live public pages do not read the database at all (the old portfolio
-  query is switched off by a flag), so the database's state is unknown from
-  the outside.
-- Most likely state of that database: created by the template's
-  `npm run setup` (`prisma db push` of the original schema, plus demo seed
-  data). `prisma/migrations/0_init/migration.sql` is byte-for-byte what that
-  original schema produces (checked with `prisma migrate diff`).
+**Superseded (2026-12-21): sign-in, Supabase, migrations and the database
+are all live. See [OPERATIONS.md](OPERATIONS.md) for the current setup,
+day-to-day instructions, backups and open security actions.** The rest of this
+file is the original runbook, kept for reference.
 
 ## 1. Migrations
 
