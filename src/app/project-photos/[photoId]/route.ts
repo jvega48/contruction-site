@@ -24,8 +24,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pho
     return new Response(Buffer.from(bytes), {
       headers: {
         "Content-Type": photo.contentType,
-        // Browser cache only (no shared CDN cache) and short, so unpublishing takes effect within a minute.
-        "Cache-Control": "public, max-age=60",
+        // Browser cache only and short, so hiding or unpublishing takes effect within a minute.
+        // "private" keeps Vercel's CDN from caching it ("public" was served from the CDN after a
+        // photo was hidden), and CDN-Cache-Control makes that explicit for the edge.
+        "Cache-Control": "private, max-age=60",
+        "CDN-Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });
