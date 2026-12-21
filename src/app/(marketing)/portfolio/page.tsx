@@ -6,6 +6,8 @@ import { company } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { ProjectCard } from "@/components/projects/project-card";
 import { getPublishedCategories, getPublishedProjects, type PublicProject } from "@/lib/projects/service";
+import { categoryText, UI } from "@/lib/projects/i18n";
+import { LanguageToggle, T } from "@/components/projects/language";
 
 export const metadata: Metadata = {
   title: "Portfolio",
@@ -38,23 +40,26 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   return (
     <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl text-center">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Our Portfolio</h1>
+        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+          <T text={UI.portfolioTitle} />
+        </h1>
         <p className="mt-6 text-lg text-muted-foreground">
-          Completed projects by {company.name}.
+          <T text={UI.portfolioIntro(company.name)} />
         </p>
+        <LanguageToggle className="mt-6" />
       </div>
 
       <div className="mt-12">
         {categories.length > 1 && (
           <nav aria-label="Project categories" className="mb-10 flex flex-wrap justify-center gap-2">
             <Link href="/portfolio" className={chip(!category)} aria-current={!category ? "page" : undefined}>
-              All
+              <T text={UI.all} />
             </Link>
             {categories.map((c) => {
               const active = category?.toLowerCase() === c.toLowerCase();
               return (
                 <Link key={c} href={`/portfolio?category=${encodeURIComponent(c)}`} className={chip(active)} aria-current={active ? "page" : undefined}>
-                  {c}
+                  <T text={categoryText(c)} />
                 </Link>
               );
             })}
@@ -68,16 +73,22 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
           </div>
         ) : category ? (
           <p className="text-center text-muted-foreground">
-            No published projects in this category. <Link href="/portfolio" className="underline">See all projects</Link>.
+            <T text={UI.noneInCategory} />{" "}
+            <Link href="/portfolio" className="underline">
+              <T text={UI.seeAll} />
+            </Link>
+            .
           </p>
         ) : (
           <div className="mx-auto max-w-2xl rounded-2xl border border-dashed bg-muted/30 px-6 py-14 text-center">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-secondary/15 text-secondary">
               <Camera className="h-6 w-6" aria-hidden />
             </span>
-            <h2 className="mt-5 text-xl font-semibold">Our project gallery has not been published yet</h2>
+            <h2 className="mt-5 text-xl font-semibold">
+              <T text={UI.emptyTitle} />
+            </h2>
             <p className="mt-3 text-muted-foreground">
-              To ask about our work or discuss your own project, get in touch with us directly.
+              <T text={UI.emptyBody} />
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Button

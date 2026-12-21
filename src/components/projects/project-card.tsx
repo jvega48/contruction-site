@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Camera, MapPin } from "lucide-react";
-import { formatCompletion, publicPhotoUrl, type PublicProject } from "@/lib/projects/service";
+import { publicPhotoUrl, type PublicProject } from "@/lib/projects/service";
+import { categoryText, completionText, projectText, UI } from "@/lib/projects/i18n";
+import { LocalizedImg, T } from "@/components/projects/language";
 
-/** Gallery card for a published project. Uses public fields only. */
+/** Gallery card for a published project. Uses public fields only. Text follows the visitor's language. */
 export function ProjectCard({ project }: { project: PublicProject }) {
   const cover = project.photos[0];
-  const completed = formatCompletion(project.completionDate);
+  const text = projectText(project);
+  const completed = completionText(project.completionDate);
   const hasBeforeAfter = project.photos.some((p) => p.category === "BEFORE") && project.photos.some((p) => p.category === "AFTER");
   return (
     <Link
@@ -14,10 +17,9 @@ export function ProjectCard({ project }: { project: PublicProject }) {
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element -- served by our own private-storage route
-          <img
+          <LocalizedImg
             src={publicPhotoUrl(cover.id)}
-            alt={cover.caption ?? project.name}
+            alt={cover.caption ? { en: cover.caption, es: cover.caption } : text.name}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
@@ -34,15 +36,25 @@ export function ProjectCard({ project }: { project: PublicProject }) {
         {(project.category || hasBeforeAfter) && (
           <div className="flex flex-wrap gap-2">
             {project.category && (
-              <span className="w-fit rounded-full bg-secondary/15 px-2.5 py-0.5 text-xs font-semibold text-secondary">{project.category}</span>
+              <span className="w-fit rounded-full bg-secondary/15 px-2.5 py-0.5 text-xs font-semibold text-secondary">
+                <T text={categoryText(project.category)} />
+              </span>
             )}
             {hasBeforeAfter && (
-              <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Before &amp; After</span>
+              <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                <T text={UI.beforeAfter} />
+              </span>
             )}
           </div>
         )}
-        <h3 className="font-semibold group-hover:text-secondary">{project.name}</h3>
-        {project.summary && <p className="line-clamp-3 text-sm text-muted-foreground">{project.summary}</p>}
+        <h3 className="font-semibold group-hover:text-secondary">
+          <T text={text.name} />
+        </h3>
+        {text.summary && (
+          <p className="line-clamp-3 text-sm text-muted-foreground">
+            <T text={text.summary} />
+          </p>
+        )}
         {(project.location || completed) && (
           <p className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-muted-foreground">
             {project.location && (
@@ -50,7 +62,11 @@ export function ProjectCard({ project }: { project: PublicProject }) {
                 <MapPin className="size-3" aria-hidden /> {project.location}
               </span>
             )}
-            {completed && <span>Completed {completed}</span>}
+            {completed && (
+              <span>
+                <T text={completed} />
+              </span>
+            )}
           </p>
         )}
       </div>
