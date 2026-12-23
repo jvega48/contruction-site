@@ -1,9 +1,8 @@
 import { Metadata } from "next";
 import { getAdminSession } from "@/lib/admin-auth";
+import { getT } from "@/lib/admin-i18n/server";
 import { prisma } from "@/lib/prisma";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -13,13 +12,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createEstimate } from "../actions";
-import { LineItemsEditor } from "@/components/admin/line-items-editor";
+import { EstimateBody } from "./estimate-body";
 import { ServerForm } from "@/components/admin/server-form";
 
-export const metadata: Metadata = { title: "New Estimate" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("New Estimate") };
+}
 
 export default async function NewEstimatePage() {
   await getAdminSession();
+  const { t } = await getT();
 
   const [clients, projects] = await Promise.all([
     prisma.client.findMany({ orderBy: { contactName: "asc" } }),
@@ -29,17 +32,17 @@ export default async function NewEstimatePage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">New Estimate</h1>
-        <p className="text-muted-foreground">Build a labor, material, and equipment estimate.</p>
+        <h1 className="text-2xl font-bold">{t("New Estimate")}</h1>
+        <p className="text-muted-foreground">{t("Build a labor, material, and equipment estimate.")}</p>
       </div>
 
       <ServerForm action={createEstimate} className="space-y-4 rounded-lg border bg-card p-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="clientId">Client</Label>
-            <Select name="clientId" required>
+            <Label htmlFor="clientId">{t("Client")}</Label>
+            <Select name="clientId" required items={clients.map((c) => ({ value: c.id, label: c.contactName }))}>
               <SelectTrigger id="clientId">
-                <SelectValue placeholder="Select a client" />
+                <SelectValue placeholder={t("Select a client")} />
               </SelectTrigger>
               <SelectContent>
                 {clients.map((client) => (
@@ -51,10 +54,10 @@ export default async function NewEstimatePage() {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="projectId">Project (optional)</Label>
-            <Select name="projectId">
+            <Label htmlFor="projectId">{t("Project (optional)")}</Label>
+            <Select name="projectId" items={projects.map((p) => ({ value: p.id, label: p.name }))}>
               <SelectTrigger id="projectId">
-                <SelectValue placeholder="No project" />
+                <SelectValue placeholder={t("No project")} />
               </SelectTrigger>
               <SelectContent>
                 {projects.map((project) => (
@@ -67,45 +70,10 @@ export default async function NewEstimatePage() {
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <Label>Line items</Label>
-          <LineItemsEditor />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="laborCost">Labor cost</Label>
-            <Input id="laborCost" name="laborCost" type="number" step="0.01" defaultValue={0} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="materialCost">Material cost</Label>
-            <Input id="materialCost" name="materialCost" type="number" step="0.01" defaultValue={0} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="equipmentCost">Equipment cost</Label>
-            <Input id="equipmentCost" name="equipmentCost" type="number" step="0.01" defaultValue={0} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="marginPct">Margin (%)</Label>
-            <Input id="marginPct" name="marginPct" type="number" step="0.1" defaultValue={15} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="taxRate">Tax rate (%)</Label>
-            <Input id="taxRate" name="taxRate" type="number" step="0.01" defaultValue={0} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="discount">Discount ($)</Label>
-            <Input id="discount" name="discount" type="number" step="0.01" defaultValue={0} />
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="notes">Notes</Label>
-          <Textarea id="notes" name="notes" rows={3} />
-        </div>
+        <EstimateBody aiReady={Boolean(process.env.ANTHROPIC_API_KEY)} />
 
         <Button type="submit" className="w-full">
-          Create Estimate
+          {t("Create Estimate")}
         </Button>
       </ServerForm>
     </div>

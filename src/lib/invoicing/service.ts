@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { estimateLinesTotal } from "@/lib/estimate-math";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { company } from "@/lib/nav";
@@ -872,6 +873,9 @@ export async function createDraftFromEstimate(estimateId: string, userId: string
       unitPrice: String(l.unitPrice ?? 0),
       taxable: false,
     }));
+  const linesTotal = estimateLinesTotal(legacy.filter((l) => l && l.description));
+  const approved = Number(estimate.total);
+  const differs = Math.abs(linesTotal - approved) >= 0.01 ? ` The approved estimate total was $${approved.toFixed(2)}, but its line items add up to $${linesTotal.toFixed(2)}: add margin, tax and discount before finalising.` : "";
   const d = (x: Date | null) => (x ? x.toISOString().slice(0, 10) : null);
   try {
     await saveDraft(
@@ -885,7 +889,7 @@ export async function createDraftFromEstimate(estimateId: string, userId: string
         jobAddress: draft.jobAddress,
         poNumber: null,
         notes: estimate.notes ?? draft.notes,
-        internalNotes: `Converted from an estimate. Review every line before finalising.`,
+        internalNotes: `Converted from an estimate. Review every line before finalising.${differs}`,
         paymentInstructions: draft.paymentInstructions,
         terms: draft.terms,
         taxEnabled: false,

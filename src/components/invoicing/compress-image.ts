@@ -5,7 +5,7 @@ const MAX_EDGE = 2000; // px; plenty for a printed invoice
 const QUALITY = 0.82;
 
 /** Shrinks a photo in the browser and re-encodes it as JPEG (also strips location metadata). */
-export async function compress(file: File): Promise<Blob> {
+export async function compress(file: File, maxEdge = MAX_EDGE): Promise<Blob> {
   if (file.size > MAX_INPUT_BYTES) throw new Error(`${file.name} is larger than 30 MB.`);
   let bitmap: ImageBitmap;
   try {
@@ -13,7 +13,7 @@ export async function compress(file: File): Promise<Blob> {
   } catch {
     throw new Error(`${file.name} could not be read. Use a JPEG or PNG photo.`);
   }
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
   const w = Math.round(bitmap.width * scale);
   const h = Math.round(bitmap.height * scale);
   const canvas = document.createElement("canvas");

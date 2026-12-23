@@ -1,3 +1,8 @@
+/** What the line items alone add up to: all that an invoice made from the estimate starts with. */
+export function estimateLinesTotal(lines: { quantity?: number; unitPrice?: number }[]) {
+  return Math.round(lines.reduce((n, l) => n + (Number(l.quantity ?? 1) || 0) * (Number(l.unitPrice ?? 0) || 0), 0) * 100) / 100;
+}
+
 export function computeEstimateTotal({
   laborCost,
   materialCost,
