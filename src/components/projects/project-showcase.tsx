@@ -3,7 +3,7 @@ import { ArrowLeft, CalendarCheck, MapPin } from "lucide-react";
 import { type PublicProject } from "@/lib/projects/service";
 import { type PhotoCategoryValue } from "@/lib/projects/photo-categories";
 import { bi, categoryText, completionText, PHOTO_LABEL, projectText, UI, type Bi } from "@/lib/projects/i18n";
-import { LanguageToggle, LocalizedImg, LocalizedParagraphs, T } from "@/components/projects/language";
+import { LocalizedImg, LocalizedParagraphs, T } from "@/components/projects/language";
 
 type ShowPhoto = PublicProject["photos"][number];
 
@@ -56,8 +56,8 @@ function lines(text: string | null) {
 /**
  * The public project page. Used for the live page and for the staff preview,
  * so the preview is exactly what visitors will see. Receives public fields
- * only (see publicProjectSelect). Text follows the visitor's language
- * (English by default; Spanish where a current translation exists).
+ * only (see publicProjectSelect). The public site is in English; the stored
+ * Spanish project text (translations/es.ts) is kept but not shown there.
  */
 export function ProjectShowcase({
   project,
@@ -90,7 +90,6 @@ export function ProjectShowcase({
         <Link href={backHref} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden /> <T text={UI.allProjects} />
         </Link>
-        <LanguageToggle />
       </div>
 
       <header className="mt-6">

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { ProjectCard } from "@/components/projects/project-card";
 import { getPublishedCategories, getPublishedProjects, type PublicProject } from "@/lib/projects/service";
 import { categoryText, UI } from "@/lib/projects/i18n";
-import { LanguageToggle, T } from "@/components/projects/language";
+import { T } from "@/components/projects/language";
 
 export const metadata: Metadata = {
   title: "Portfolio",
@@ -46,7 +46,6 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
         <p className="mt-6 text-lg text-muted-foreground">
           <T text={UI.portfolioIntro(company.name)} />
         </p>
-        <LanguageToggle className="mt-6" />
       </div>
 
       <div className="mt-12">

@@ -6,9 +6,6 @@ import { requireInvoicingPage } from "@/lib/invoicing/session";
 import { publicProjectSelect, staffPhotoUrl } from "@/lib/projects/service";
 import { ProjectShowcase } from "@/components/projects/project-showcase";
 import { GALLERY_STATUS_LABEL } from "@/lib/projects/service";
-import { cookies } from "next/headers";
-import { LanguageProvider } from "@/components/projects/language";
-import { LANG_COOKIE, parseLang } from "@/lib/projects/i18n";
 
 export const metadata: Metadata = { title: "Preview project", robots: { index: false, follow: false } };
 
@@ -32,9 +29,7 @@ export default async function PreviewProjectPage({ params }: { params: Promise<{
         </Link>
       </div>
       <div className="bg-background">
-        <LanguageProvider initial={parseLang((await cookies()).get(LANG_COOKIE)?.value)}>
-          <ProjectShowcase project={project} photoUrl={staffPhotoUrl} backHref={`/admin/projects/${project.id}`} />
-        </LanguageProvider>
+        <ProjectShowcase project={project} photoUrl={staffPhotoUrl} backHref={`/admin/projects/${project.id}`} />
       </div>
     </div>
   );

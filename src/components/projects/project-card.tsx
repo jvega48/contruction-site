@@ -4,7 +4,7 @@ import { publicPhotoUrl, type PublicProject } from "@/lib/projects/service";
 import { categoryText, completionText, projectText, UI } from "@/lib/projects/i18n";
 import { LocalizedImg, T } from "@/components/projects/language";
 
-/** Gallery card for a published project. Uses public fields only. Text follows the visitor's language. */
+/** Gallery card for a published project. Uses public fields only. */
 export function ProjectCard({ project }: { project: PublicProject }) {
   const cover = project.photos[0];
   const text = projectText(project);
