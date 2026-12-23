@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CompanyLogo } from "@/components/shared/company-logo";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { company, mainNav } from "@/lib/nav";
 
@@ -8,9 +9,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-16 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:px-8">
         <div className="space-y-4">
           <div className="flex items-center gap-2 font-bold">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
-              J
-            </span>
+            <CompanyLogo className="h-16 p-1" />
             <span className="text-lg">{company.name}</span>
           </div>
           <p className="text-sm text-primary-foreground/70">{company.location}</p>

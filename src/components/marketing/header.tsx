@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Menu, Phone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { mainNav, company } from "@/lib/nav";
+import { CompanyLogo } from "@/components/shared/company-logo";
 import { cn } from "@/lib/utils";
 
 /** showPortal: whether sign-in is configured, so the Client Portal link leads somewhere. */
@@ -17,9 +18,7 @@ export function Header({ showPortal }: { showPortal: boolean }) {
     <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2 font-bold">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            J
-          </span>
+          <CompanyLogo />
           <span className="text-lg">{company.name}</span>
         </Link>
 

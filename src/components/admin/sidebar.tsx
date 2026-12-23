@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import { logout } from "@/app/auth/actions";
 import { activeNavHref, adminNav } from "@/lib/admin-nav";
 import { AdminLanguageToggle, useT } from "@/lib/admin-i18n/client";
+import { CompanyLogo } from "@/components/shared/company-logo";
 import { cn } from "@/lib/utils";
 
 export function AdminSidebar({ name, role }: { name: string; role: string }) {
@@ -16,9 +17,7 @@ export function AdminSidebar({ name, role }: { name: string; role: string }) {
   return (
     <aside className="flex h-full w-64 shrink-0 flex-col border-r bg-card">
       <div className="flex h-16 items-center gap-2 border-b px-5 font-bold">
-        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          J
-        </span>
+        <CompanyLogo />
         {t("Admin Console")}
       </div>
 
