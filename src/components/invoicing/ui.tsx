@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { dateLocale, type AdminLang } from "@/lib/admin-i18n/core";
+
+export { DemoBadge, StatusBadge } from "./badges";
+export { STATUS_LABEL } from "./labels";
 
 /** Large, touch-friendly controls for the invoicing screens. */
 
@@ -103,24 +107,6 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "
   return <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-lg border px-4 py-3 text-sm", tones[tone])}>{children}</div>;
 }
 
-export const STATUS_LABEL: Record<string, string> = {
-  DRAFT: "Draft",
-  SENT: "Sent",
-  PARTIAL: "Partially paid",
-  PAID: "Paid",
-  OVERDUE: "Overdue",
-  VOID: "Void",
-};
-
-const STATUS_CLS: Record<string, string> = {
-  DRAFT: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-  SENT: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
-  PARTIAL: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  PAID: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  OVERDUE: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
-  VOID: "bg-slate-200 text-slate-500 line-through dark:bg-slate-800 dark:text-slate-400",
-};
-
 /**
  * Template demo records use reserved example domains (RFC 2606), which can
  * never belong to a real customer. They are labelled so staff never mistake
@@ -128,25 +114,6 @@ const STATUS_CLS: Record<string, string> = {
  */
 export function isDemoEmail(email: string | null | undefined) {
   return Boolean(email && /(^|[@.])example\.(com|org|net)$/i.test(email.trim()));
-}
-
-export function DemoBadge() {
-  return (
-    <span
-      title="Template demo record, not a real customer or real money"
-      className="ml-2 inline-flex items-center rounded-full border border-dashed border-amber-500 px-2 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-amber-700"
-    >
-      Demo
-    </span>
-  );
-}
-
-export function StatusBadge({ status }: { status: string }) {
-  return (
-    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", STATUS_CLS[status])}>
-      {STATUS_LABEL[status] ?? status}
-    </span>
-  );
 }
 
 export const PAYMENT_METHOD_LABEL: Record<string, string> = {
@@ -168,15 +135,15 @@ export const KIND_LABEL: Record<string, string> = {
 };
 
 /** Calendar dates (stored at 12:00 UTC). */
-export function fmtDate(d: Date | string | null | undefined) {
+export function fmtDate(d: Date | string | null | undefined, lang: AdminLang = "en") {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d.length === 10 ? `${d}T12:00:00Z` : d) : d;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return date.toLocaleDateString(dateLocale(lang), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 /** Moments in time (history, payments recorded), in California time. */
-export function fmtDateTime(d: Date | string) {
-  return new Date(d).toLocaleString("en-US", {
+export function fmtDateTime(d: Date | string, lang: AdminLang = "en") {
+  return new Date(d).toLocaleString(dateLocale(lang), {
     month: "short",
     day: "numeric",
     year: "numeric",

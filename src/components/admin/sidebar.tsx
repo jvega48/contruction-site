@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { logout } from "@/app/auth/actions";
 import { activeNavHref, adminNav } from "@/lib/admin-nav";
+import { AdminLanguageToggle, useT } from "@/lib/admin-i18n/client";
 import { cn } from "@/lib/utils";
 
 export function AdminSidebar({ name, role }: { name: string; role: string }) {
+  const { t } = useT();
   const pathname = usePathname();
   const current = activeNavHref(pathname);
 
@@ -17,7 +19,11 @@ export function AdminSidebar({ name, role }: { name: string; role: string }) {
         <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
           J
         </span>
-        Admin Console
+        {t("Admin Console")}
+      </div>
+
+      <div className="border-b p-3">
+        <AdminLanguageToggle className="flex" />
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-3">
@@ -31,7 +37,7 @@ export function AdminSidebar({ name, role }: { name: string; role: string }) {
             <div key={item.href}>
               {heading && (
                 <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
-                  {heading}
+                  {t(heading)}
                 </p>
               )}
               <Link
@@ -44,7 +50,7 @@ export function AdminSidebar({ name, role }: { name: string; role: string }) {
                 )}
               >
                 <item.icon className="h-4 w-4" />
-                {item.label}
+                {t(item.label)}
               </Link>
             </div>
           );
@@ -55,7 +61,7 @@ export function AdminSidebar({ name, role }: { name: string; role: string }) {
         <div className="mb-2 px-3 text-sm">
           <p className="truncate font-medium">{name}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {role.replace("_", " ")}
+            {t(role.replace("_", " "))}
           </p>
         </div>
         <form action={logout}>
@@ -64,7 +70,7 @@ export function AdminSidebar({ name, role }: { name: string; role: string }) {
             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <LogOut className="h-4 w-4" />
-            Sign Out
+            {t("Sign Out")}
           </button>
         </form>
       </div>

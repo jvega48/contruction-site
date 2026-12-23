@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useT } from "@/lib/admin-i18n/client";
 import { btn, type BtnVariant } from "./ui";
 
 /** Runs a server action from a button and shows its error, if any. */
@@ -17,6 +18,7 @@ export function ActionButton({
   className?: string;
   pendingLabel?: string;
 }) {
+  const { t } = useT();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -35,7 +37,7 @@ export function ActionButton({
       >
         {pending && pendingLabel ? pendingLabel : children}
       </button>
-      {error && <span role="alert" className="mt-1 max-w-xs text-xs text-destructive">{error}</span>}
+      {error && <span role="alert" className="mt-1 max-w-xs text-xs text-destructive">{t(error)}</span>}
     </span>
   );
 }

@@ -12,21 +12,23 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { activeNavHref, adminNav } from "@/lib/admin-nav";
+import { useT } from "@/lib/admin-i18n/client";
 import { cn } from "@/lib/utils";
 
 export function AdminMobileNav() {
+  const { t } = useT();
   const pathname = usePathname();
   const current = activeNavHref(pathname);
   const [open, setOpen] = useState(false);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="flex h-9 w-9 items-center justify-center rounded-md border lg:hidden">
+      <SheetTrigger aria-label={t("Open menu")} className="flex h-9 w-9 items-center justify-center rounded-md border lg:hidden">
         <Menu className="h-5 w-5" />
       </SheetTrigger>
       <SheetContent side="left" className="w-64 p-0">
         <SheetHeader className="border-b px-5 py-4">
-          <SheetTitle>Admin Console</SheetTitle>
+          <SheetTitle>{t("Admin Console")}</SheetTitle>
         </SheetHeader>
         <nav className="space-y-1 overflow-y-auto p-3">
           {adminNav.map((item, i) => {
@@ -39,7 +41,7 @@ export function AdminMobileNav() {
               <div key={item.href}>
                 {heading && (
                   <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
-                    {heading}
+                    {t(heading)}
                   </p>
                 )}
                 <Link
@@ -52,7 +54,7 @@ export function AdminMobileNav() {
                   )}
                 >
                   <item.icon className="h-4 w-4" />
-                  {item.label}
+                  {t(item.label)}
                 </Link>
               </div>
             );
