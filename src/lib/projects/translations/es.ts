@@ -47,16 +47,16 @@ export const PROJECT_TRANSLATIONS_ES: Record<string, ProjectTranslation> = {
   // C
   "b5bfc178-7505-45c7-8023-4e3b1f597c2a": {
     source: {
-      name: "Walk-In Shower Remodel",
-      summary: "Walk-in shower rebuilt with large grey wall tile, a mosaic tile floor and a trimmed curb.",
+      name: "Walk-In Shower with Large-Format Tile",
+      summary: "Walk-in shower with large grey wall tile, a mosaic tile floor and a trimmed curb.",
       description:
-        "Walk-in shower remodel. The shower was rebuilt with large-format grey wall tile, a mosaic tile floor and a tiled curb finished with metal edge trim and dark cap trim.",
+        "Walk-in shower tile installation. The shower was finished with large-format grey wall tile, a mosaic tile floor and a tiled curb with metal-look edge trim. Dark trim runs along the top of the wall tile.",
     },
     es: {
-      name: "Remodelación de regadera de acceso directo",
-      summary: "Regadera de acceso directo reconstruida con azulejo gris de gran formato en las paredes, piso de mosaico y bordillo con remate.",
+      name: "Regadera abierta con azulejo de gran formato",
+      summary: "Regadera abierta con azulejo gris de gran formato en las paredes, piso de mosaico y bordillo con perfil en el borde.",
       description:
-        "Remodelación de regadera de acceso directo. La regadera se reconstruyó con azulejo gris de gran formato en las paredes, piso de azulejo tipo mosaico y un bordillo de azulejo terminado con perfil metálico en el borde y remate oscuro.",
+        "Instalación de azulejo en regadera abierta. La regadera se terminó con azulejo gris de gran formato en las paredes, piso de mosaico y un bordillo de azulejo con perfil de apariencia metálica en el borde. Un remate oscuro recorre la parte superior del azulejo de las paredes.",
     },
   },
   // D
@@ -78,15 +78,15 @@ export const PROJECT_TRANSLATIONS_ES: Record<string, ProjectTranslation> = {
   "65e4a382-1547-4e1a-98a1-aff65176a6a7": {
     source: {
       name: "Staircase Renovation",
-      summary: "Staircase refinished with grey wood-look plank treads and risers, matching nosing and new baseboard.",
+      summary: "Staircase refinished with grey wood-look plank treads and risers, matching nosing, and white baseboard at the landing.",
       description:
-        "Staircase renovation. The existing stair surfaces were stripped and prepped, then every tread and riser was finished in grey wood-look plank flooring with matching stair nosing, and new baseboard was installed at the landing for a clean, continuous finish.",
+        "Staircase renovation. The existing stair surfaces were stripped and prepped, then the treads and risers were finished in grey wood-look plank flooring with matching stair nosing, and white baseboard was installed at the landing.",
     },
     es: {
       name: "Renovación de escalera",
-      summary: "Escalera renovada con huellas y contrahuellas de tablón gris con apariencia de madera, narices a juego y zoclo nuevo.",
+      summary: "Escalera renovada con huellas y contrahuellas de tablón gris con apariencia de madera, narices de escalón a juego, y zoclo blanco en el descanso.",
       description:
-        "Renovación de escalera. Se retiraron los acabados existentes de la escalera y se preparó la superficie; después, cada huella y contrahuella se terminó con piso de tablón gris con apariencia de madera y nariz de escalón a juego, y se instaló zoclo nuevo en el descanso para lograr un acabado limpio y continuo.",
+        "Renovación de escalera. Se retiró el acabado existente de los escalones y se preparó la superficie; después, las huellas y contrahuellas se terminaron con piso de tablón gris con apariencia de madera y narices de escalón a juego, y se instaló zoclo blanco en el descanso.",
     },
   },
   // F
@@ -137,16 +137,16 @@ export const PROJECT_TRANSLATIONS_ES: Record<string, ProjectTranslation> = {
   // I
   "92d5bca7-5081-4c10-81e9-144957b5ec9f": {
     source: {
-      name: "Balcony Deck Repair and Refinish",
-      summary: "Balcony wall-base stucco and deck boards replaced, then the deck primed and coated grey.",
+      name: "Balcony Repair and Refinish",
+      summary: "Balcony refinish with repaired stucco at the wall base, primed deck boards along the wall and a grey deck coating.",
       description:
-        "Balcony deck repair and refinish. We removed and replaced the stucco along the base of the balcony walls, replaced deck boards along the wall line with new lumber, then primed and coated the deck in grey and refinished the walls for a clean, uniform look.",
+        "Balcony repair and refinish. We repaired the stucco along the base of the balcony walls and primed the wall base and the deck boards beside it, then coated the deck in grey and repainted the repaired walls.",
     },
     es: {
-      name: "Reparación y renovación de piso de balcón",
-      summary: "Se reemplazaron el estuco de la base de los muros del balcón y tablas del piso; después, el piso se imprimó y se recubrió en gris.",
+      name: "Reparación y renovación de balcón",
+      summary: "Renovación de balcón con estuco reparado en la base de los muros, primer en las tablas junto al muro y recubrimiento gris en el piso.",
       description:
-        "Reparación y renovación de piso de balcón. Retiramos y reemplazamos el estuco a lo largo de la base de los muros del balcón, cambiamos las tablas del piso junto a los muros por madera nueva y, después, imprimamos y recubrimos el piso en gris y renovamos el acabado de los muros para lograr un aspecto limpio y uniforme.",
+        "Reparación y renovación de balcón. Reparamos el estuco a lo largo de la base de los muros del balcón y aplicamos primer en esa zona y en las tablas del piso junto al muro; después aplicamos un recubrimiento gris en el piso y volvimos a pintar los muros reparados.",
     },
   },
   // J
