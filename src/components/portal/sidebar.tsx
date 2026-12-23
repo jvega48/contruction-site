@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { logout } from "@/app/auth/actions";
+import { customerLogout } from "@/app/auth/client/actions";
 import { portalNav } from "@/lib/portal-nav";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,7 @@ export function PortalSidebar({ name, email }: { name: string; email: string }) 
           <p className="truncate font-medium">{name}</p>
           <p className="truncate text-xs text-muted-foreground">{email}</p>
         </div>
-        <form action={logout}>
+        <form action={customerLogout}>
           <button
             type="submit"
             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

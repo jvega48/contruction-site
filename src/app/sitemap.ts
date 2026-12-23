@@ -12,7 +12,6 @@ const pages: { path: string; changeFrequency: "weekly" | "monthly"; priority: nu
   { path: "/portfolio", changeFrequency: "weekly", priority: 0.9 },
   { path: "/about", changeFrequency: "monthly", priority: 0.7 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/careers", changeFrequency: "monthly", priority: 0.5 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

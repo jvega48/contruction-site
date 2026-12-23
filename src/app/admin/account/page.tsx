@@ -25,7 +25,7 @@ export default async function AdminAccountPage() {
         <p className="text-muted-foreground">{dbUser.email}</p>
       </div>
 
-      <MfaSettings factors={factorsData?.totp ?? []} />
+      <MfaSettings factors={factorsData?.totp ?? []} portal="staff" />
     </div>
   );
 }

@@ -17,7 +17,7 @@ async function uploadSignature(clientId: string, estimateNumber: string, signatu
   const ext = mimeType.split("/")[1] || "png";
   const path = `clients/${clientId}/signatures/${Date.now()}-estimate-${estimateNumber}.${ext}`;
 
-  const supabase = await createClient();
+  const supabase = await createClient("customer");
   const { error: uploadError } = await supabase.storage
     .from("documents")
     .upload(path, buffer, { contentType: mimeType });

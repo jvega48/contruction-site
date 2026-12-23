@@ -18,6 +18,32 @@ export function absoluteUrl(path: string): string {
   return `${siteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/** The two sign-ins. Each keeps its own session cookie, so one never replaces or ends the other. */
+export type Portal = "staff" | "customer";
+
+/** Which sign-in a page belongs to. */
+export function portalOf(path: string): Portal {
+  return /^\/(portal|auth\/client)(?=[/?#]|$)/.test(path) ? "customer" : "staff";
+}
+
+/** Where to go after customer sign-in: customer portal pages only, never staff pages or other sites. */
+export function customerPath(value: string | null | undefined): string {
+  try {
+    const base = "http://portal.invalid";
+    const url = new URL(value ?? "", base);
+    if (url.origin === base && /^\/portal(\/|$)/.test(url.pathname)) return url.pathname + url.search;
+  } catch {
+    // not a usable path
+  }
+  return "/portal";
+}
+
+/** Where to go after staff sign-in: never a customer page. */
+export function staffPath(value: string | null | undefined): string {
+  const path = safeRedirectPath(value, "/admin");
+  return portalOf(path) === "customer" ? "/admin" : path;
+}
+
 /**
  * Accepts only same-site relative paths ("/portal", "/auth/update-password").
  * Anything else, including "//evil.com", "/\\evil.com", "https://evil.com"

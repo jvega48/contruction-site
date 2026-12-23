@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { portalOf } from "@/lib/site";
+import { sessionCookie } from "@/lib/supabase/session-cookie";
 import { devAdminEmail, isAuthConfigured } from "@/lib/auth-config";
 
 export async function proxy(request: NextRequest) {
@@ -22,12 +24,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  // The two-factor page is shared; where it leads says whose sign-in it is.
+  const portal = portalOf(
+    request.nextUrl.pathname === "/auth/mfa-challenge"
+      ? (request.nextUrl.searchParams.get("redirectTo") ?? "/portal")
+      : request.nextUrl.pathname
+  );
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      ...sessionCookie(portal),
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -49,22 +59,28 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Only the signed-out entry pages bounce a signed-in user to /portal.
+  // Only the signed-out entry pages bounce a signed-in user to their own portal.
   // /auth/callback, /auth/confirm, /auth/update-password and
   // /auth/mfa-challenge must stay reachable with a session: password
   // recovery and the MFA step-up both run on an already signed-in user.
-  const isSignedOutOnlyPage = ["/auth/login", "/auth/signup", "/auth/reset-password"].includes(
+  const isSignedOutOnlyPage = [
+    "/auth/login",
+    "/auth/signup",
+    "/auth/reset-password",
+    "/auth/client/login",
+    "/auth/client/reset-password",
+  ].includes(
     request.nextUrl.pathname
   );
 
   if (!user && (isPortalRoute || isAdminRoute || isEmployeeRoute)) {
-    const redirectUrl = new URL("/auth/login", request.url);
+    const redirectUrl = new URL(portal === "customer" ? "/auth/client/login" : "/auth/login", request.url);
     redirectUrl.searchParams.set("redirectTo", request.nextUrl.pathname);
     return NextResponse.redirect(redirectUrl);
   }
 
   if (user && isSignedOutOnlyPage) {
-    return NextResponse.redirect(new URL("/admin", request.url));
+    return NextResponse.redirect(new URL(portal === "customer" ? "/portal" : "/admin", request.url));
   }
 
   return response;

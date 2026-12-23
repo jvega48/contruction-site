@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { safeRedirectPath } from "@/lib/site";
+import { portalOf, safeRedirectPath } from "@/lib/site";
 
 /**
  * Verifies a Supabase email link that carries a token hash, e.g.
@@ -19,8 +19,10 @@ export async function GET(request: Request) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = safeRedirectPath(searchParams.get("next"));
 
+  const portal = portalOf(next);
+
   if (tokenHash && type) {
-    const supabase = await createClient();
+    const supabase = await createClient(portal);
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
     if (!error) {
       return NextResponse.redirect(`${origin}${next}`);
@@ -28,6 +30,6 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.redirect(
-    `${origin}/auth/login?error=${encodeURIComponent("This link is invalid or has expired")}`
+    `${origin}${portal === "customer" ? "/auth/client/login" : "/auth/login"}?error=${encodeURIComponent("This link is invalid or has expired")}`
   );
 }

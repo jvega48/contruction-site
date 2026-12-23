@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { enrollMfa, verifyMfaEnrollment, unenrollMfa } from "@/app/account/actions";
+import type { Portal } from "@/lib/site";
 import { useT } from "@/lib/admin-i18n/client";
 
 type Factor = { id: string; status: string };
 type VerifyState = { error?: string; success?: boolean };
 
-export function MfaSettings({ factors }: { factors: Factor[] }) {
+export function MfaSettings({ factors, portal }: { factors: Factor[]; portal: Portal }) {
   const { t } = useT();
   const verifiedFactor = factors.find((f) => f.status === "verified");
   const [enrolling, setEnrolling] = useState(false);
@@ -21,14 +22,14 @@ export function MfaSettings({ factors }: { factors: Factor[] }) {
   const [unenrollPending, startUnenroll] = useTransition();
 
   const [verifyState, verifyAction, verifyPending] = useActionState<VerifyState, FormData>(
-    async (_prev, formData) => (await verifyMfaEnrollment(formData)) ?? {},
+    async (_prev, formData) => (await verifyMfaEnrollment(portal, formData)) ?? {},
     {}
   );
 
   function startEnrollment() {
     setEnrollError(null);
     startTransition(async () => {
-      const result = await enrollMfa();
+      const result = await enrollMfa(portal);
       if (result.error) {
         setEnrollError(result.error);
       } else if (result.qrCode && result.factorId) {
@@ -47,7 +48,7 @@ export function MfaSettings({ factors }: { factors: Factor[] }) {
           variant="outline"
           size="sm"
           disabled={unenrollPending}
-          onClick={() => startUnenroll(() => { unenrollMfa(verifiedFactor.id); })}
+          onClick={() => startUnenroll(() => { unenrollMfa(portal, verifiedFactor.id); })}
         >
           {unenrollPending ? t("Disabling...") : t("Disable 2FA")}
         </Button>

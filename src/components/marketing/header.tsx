@@ -47,7 +47,7 @@ export function Header({ showPortal }: { showPortal: boolean }) {
             {company.phone}
           </a>
           {showPortal && (
-            <Button variant="outline" nativeButton={false} render={<Link href="/auth/login" />}>
+            <Button variant="outline" nativeButton={false} render={<Link href="/auth/client/login" />}>
               Client Portal
             </Button>
           )}
@@ -94,7 +94,7 @@ export function Header({ showPortal }: { showPortal: boolean }) {
                 Call {company.phone}
               </a>
               {showPortal && (
-                <Button variant="outline" nativeButton={false} render={<Link href="/auth/login" />}>
+                <Button variant="outline" nativeButton={false} render={<Link href="/auth/client/login" />}>
                   Client Portal
                 </Button>
               )}

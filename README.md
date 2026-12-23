@@ -16,7 +16,7 @@ business platform.
 
 Three portals share one Postgres database via Prisma:
 
-- **Marketing site** (`/`, `/about`, `/services`, `/portfolio`, `/blog`, `/careers`, `/contact`) — public, no auth.
+- **Marketing site** (`/`, `/about`, `/services`, `/portfolio`, `/blog`, `/contact`) — public, no auth.
 - **Client portal** (`/portal`) — clients track their projects, estimates, invoices (with online payment), schedule, documents, messages, and warranty/service requests.
 - **Admin dashboard** (`/admin`) — staff manage CRM leads, projects, estimates, invoices, employees, equipment/inventory, scheduling, reporting, and marketing content (CMS).
 - **Employee portal** (`/employee`) — time clock, schedule, safety checklists, time-off requests, announcements.
@@ -208,7 +208,6 @@ If `SUPABASE_SERVICE_ROLE_KEY` wasn't set during setup, run
 - No dedicated API-key system for the REST API (`/api/v1/*`) — it's session-cookie authenticated only, not meant for third-party integration yet.
 - No Gantt/calendar-grid view for scheduling — day-grouped list only.
 - E-signature capture is a plain canvas PNG (stored in Supabase Storage), not a compliance-grade e-signature (no audit trail, IP/timestamp binding, or identity verification).
-- Careers applications are emailed but not persisted — there's no `JobApplication` table, and the "resume" field is a URL text input, not a real file upload.
 - No Stripe webhook route — a successful Checkout payment does not automatically mark an invoice paid; staff reconcile manually via "Record Payment" in `/admin/invoices`.
 - `prisma/schema.prisma` ships without a committed migration history — `setup.mjs` uses `prisma db push` rather than `migrate deploy`. Fine for a demo; add a real migration history before this becomes a production system of record.
 - `prisma/seed.ts` is not idempotent — re-running it against an already-seeded database throws unique-constraint errors (this is why `setup.mjs` checks row count first rather than re-seeding).
@@ -219,6 +218,5 @@ If `SUPABASE_SERVICE_ROLE_KEY` wasn't set during setup, run
 - Add a Stripe webhook route (`/api/webhooks/stripe`) to auto-reconcile payments.
 - Add an API-key system for `/api/v1/*` so it's usable outside the browser session.
 - Replace the plain-canvas e-signature with a compliance-grade flow (audit trail, IP/timestamp binding).
-- Add a `JobApplication` model + real file upload for careers applications.
 - Add a Gantt/calendar-grid scheduling view.
 - Add end-to-end tests (Playwright) covering the seeded demo accounts, complementing the existing Vitest unit tests.

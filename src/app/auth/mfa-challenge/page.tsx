@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { safeRedirectPath } from "@/lib/site";
+import { portalOf, safeRedirectPath } from "@/lib/site";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChallengeForm } from "./challenge-form";
 
@@ -15,14 +15,14 @@ export default async function MfaChallengePage({
   searchParams: Promise<{ redirectTo?: string }>;
 }) {
   const redirectTo = safeRedirectPath((await searchParams).redirectTo);
-  const supabase = await createClient();
+  const supabase = await createClient(portalOf(redirectTo));
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/auth/login");
+    redirect(portalOf(redirectTo) === "customer" ? "/auth/client/login" : "/auth/login");
   }
 
   const { data: factorsData } = await supabase.auth.mfa.listFactors();

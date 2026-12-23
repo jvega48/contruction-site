@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { safeRedirectPath } from "@/lib/site";
+import { portalOf, safeRedirectPath } from "@/lib/site";
 
 export async function verifyMfaChallenge(formData: FormData) {
   const factorId = formData.get("factorId") as string;
@@ -13,7 +13,7 @@ export async function verifyMfaChallenge(formData: FormData) {
     return { error: "Enter the 6-digit code from your authenticator app." };
   }
 
-  const supabase = await createClient();
+  const supabase = await createClient(portalOf(redirectTo));
 
   const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
   if (challengeError) {

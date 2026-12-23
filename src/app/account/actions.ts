@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import type { Portal } from "@/lib/site";
 
-export async function enrollMfa() {
-  const supabase = await createClient();
+export async function enrollMfa(portal: Portal) {
+  const supabase = await createClient(portal);
 
   const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp" });
   if (error) {
@@ -19,7 +20,7 @@ export async function enrollMfa() {
   };
 }
 
-export async function verifyMfaEnrollment(formData: FormData) {
+export async function verifyMfaEnrollment(portal: Portal, formData: FormData) {
   const factorId = formData.get("factorId") as string;
   const code = (formData.get("code") as string)?.trim();
 
@@ -27,7 +28,7 @@ export async function verifyMfaEnrollment(formData: FormData) {
     return { error: "Enter the 6-digit code from your authenticator app." };
   }
 
-  const supabase = await createClient();
+  const supabase = await createClient(portal);
 
   const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
   if (challengeError) {
@@ -49,8 +50,8 @@ export async function verifyMfaEnrollment(formData: FormData) {
   return { success: true };
 }
 
-export async function unenrollMfa(factorId: string) {
-  const supabase = await createClient();
+export async function unenrollMfa(portal: Portal, factorId: string) {
+  const supabase = await createClient(portal);
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
   if (error) {
     return { error: error.message };

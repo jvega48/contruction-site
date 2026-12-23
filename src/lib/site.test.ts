@@ -1,3 +1,4 @@
+import { customerPath, portalOf, staffPath } from "./site";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { absoluteUrl, safeRedirectPath, siteUrl } from "./site";
 
@@ -39,5 +40,24 @@ describe("safeRedirectPath", () => {
 
   it("uses the given fallback", () => {
     expect(safeRedirectPath("https://evil.example", "/")).toBe("/");
+  });
+});
+
+describe("keeping the two portals apart", () => {
+  it("knows which sign-in a page belongs to", () => {
+    for (const p of ["/portal", "/portal/invoices/1", "/portal?x=1", "/auth/client/login"]) expect(portalOf(p)).toBe("customer");
+    for (const p of ["/admin", "/portfolio", "/portals", "/auth/login", "/auth/clients", "/employee", "/"]) expect(portalOf(p)).toBe("staff");
+  });
+
+  it("only ever sends customers to customer pages", () => {
+    expect(customerPath("/portal/invoices/1?paid=true")).toBe("/portal/invoices/1?paid=true");
+    for (const bad of [null, undefined, "", "/admin", "/portal/../admin", "/portal/%2e%2e/admin", "/portfolio", "//evil.example/portal", "/\t/evil.example/portal", "https://evil.example/portal", "\\\\evil.example"]) {
+      expect(customerPath(bad)).toBe("/portal");
+    }
+  });
+
+  it("never sends staff to customer pages", () => {
+    expect(staffPath("/admin/invoices")).toBe("/admin/invoices");
+    for (const p of [undefined, "/portal", "/portal/invoices", "/auth/client/login", "https://evil.example"]) expect(staffPath(p)).toBe("/admin");
   });
 });

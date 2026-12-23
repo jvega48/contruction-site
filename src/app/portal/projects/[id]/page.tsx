@@ -11,7 +11,8 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const project = await prisma.project.findUnique({ where: { id } });
+  const { client } = await getPortalSession();
+  const project = await prisma.project.findFirst({ where: { id, clientId: client.id } });
   return { title: project?.name ?? "Project" };
 }
 

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
+import { customerLogout } from "@/app/auth/client/actions";
 import {
   Sheet,
   SheetContent,
@@ -20,7 +21,7 @@ export function PortalMobileNav() {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="flex h-9 w-9 items-center justify-center rounded-md border lg:hidden">
+      <SheetTrigger aria-label="Open menu" className="flex h-9 w-9 items-center justify-center rounded-md border lg:hidden">
         <Menu className="h-5 w-5" />
       </SheetTrigger>
       <SheetContent side="left" className="w-64 p-0">
@@ -46,6 +47,15 @@ export function PortalMobileNav() {
             );
           })}
         </nav>
+        <form action={customerLogout} className="border-t p-3">
+          <button
+            type="submit"
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </button>
+        </form>
       </SheetContent>
     </Sheet>
   );

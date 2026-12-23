@@ -15,7 +15,8 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const invoice = await prisma.invoice.findUnique({ where: { id } });
+  const { client } = await getPortalSession();
+  const invoice = await prisma.invoice.findFirst({ where: { id, clientId: client.id, status: { not: "DRAFT" } } });
   return { title: invoice ? `Invoice ${invoice.number}` : "Invoice" };
 }
 

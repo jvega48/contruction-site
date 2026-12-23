@@ -17,6 +17,11 @@ export async function submitServiceRequest(formData: FormData) {
     return { error: "Please fill in a subject and description." };
   }
 
+  // The project must be the customer's own.
+  if (projectId && !(await prisma.project.findFirst({ where: { id: projectId, clientId: client.id }, select: { id: true } }))) {
+    return { error: "Choose one of your own projects." };
+  }
+
   const requestType = type === "WARRANTY" ? "WARRANTY" : "SERVICE";
 
   await prisma.serviceRequest.create({

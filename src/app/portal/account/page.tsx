@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Account Settings" };
 
 export default async function PortalAccountPage() {
   const { dbUser } = await getPortalSession();
-  const supabase = await createClient();
+  const supabase = await createClient("customer");
   const { data: factorsData } = await supabase.auth.mfa.listFactors();
 
   return (
@@ -17,7 +17,7 @@ export default async function PortalAccountPage() {
         <p className="text-muted-foreground">{dbUser.email}</p>
       </div>
 
-      <MfaSettings factors={factorsData?.totp ?? []} />
+      <MfaSettings factors={factorsData?.totp ?? []} portal="customer" />
     </div>
   );
 }

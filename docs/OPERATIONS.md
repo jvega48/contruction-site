@@ -146,3 +146,12 @@ customers and invoices. (`setup.mjs` skips seeding when users exist.)
 3. Turn on 2FA for the Vercel, Neon, Supabase and GitHub accounts.
 4. Delete local copies of secrets you no longer need (`.env.local` holds the
    Supabase secret key for the admin scripts; it is git-ignored).
+
+## Client Portal sign-in
+
+Customers sign in at `/auth/client/login` (the website's **Client Portal**
+button). Staff sign in at `/admin`. Each has its own session cookie, so signing
+in or out of one never affects the other. A customer needs a confirmed Supabase
+account and a `User` row with role `CLIENT`, the same email, and a `Client`
+record whose `userId` points to it. There is no screen or script that sets this
+up yet.

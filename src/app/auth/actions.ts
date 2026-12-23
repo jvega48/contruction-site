@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { absoluteUrl, safeRedirectPath } from "@/lib/site";
+import { absoluteUrl, staffPath } from "@/lib/site";
 import { ACCESS_DENIED_MESSAGE, checkStaffAccess, mustChangePassword } from "@/lib/staff-access";
 import { passwordProblem } from "@/lib/password-policy";
 import { flags } from "@/lib/flags";
@@ -22,7 +22,7 @@ const BAD_LOGIN = "That email and password do not match an approved staff accoun
  * was wrong.
  */
 export async function loginWithPassword(redirectTo: string | undefined, formData: FormData) {
-  const next = safeRedirectPath(redirectTo, "/admin");
+  const next = staffPath(redirectTo);
   const back = (error: string): never =>
     redirect(`/auth/login?error=${encodeURIComponent(error)}&redirectTo=${encodeURIComponent(next)}`);
 
@@ -37,7 +37,8 @@ export async function loginWithPassword(redirectTo: string | undefined, formData
     return;
   }
   if (!checkStaffAccess(data.user).ok) {
-    await supabase.auth.signOut();
+    // This browser only: a customer who tried the wrong page stays signed in elsewhere.
+    await supabase.auth.signOut({ scope: "local" });
     back(ACCESS_DENIED_MESSAGE);
   }
   if (mustChangePassword(data.user)) redirect("/auth/update-password?first=1");
@@ -81,7 +82,9 @@ export async function updateOwnPassword(formData: FormData) {
   }
 
   if (checkStaffAccess(user).ok) redirect("/admin");
-  redirect("/auth/login?message=" + encodeURIComponent("Password updated. Please sign in."));
+  // Not staff: a customer whose reset link opened the staff page.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/auth/client/login?message=" + encodeURIComponent("Password updated. Please sign in."));
 }
 
 /**
@@ -114,7 +117,7 @@ export async function requestPasswordReset(formData: FormData) {
 }
 
 export async function loginWithGoogle(redirectTo?: string) {
-  const next = safeRedirectPath(redirectTo, "/admin");
+  const next = staffPath(redirectTo);
   // Google sign-in is a later release; refuse even if someone posts to this action directly.
   if (!flags.googleSignIn) {
     redirect(`/auth/login?error=${encodeURIComponent("Sign in with your email and password.")}&redirectTo=${encodeURIComponent(next)}`);

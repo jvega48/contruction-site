@@ -14,7 +14,7 @@ export async function uploadDocument(formData: FormData) {
     return { error: "Choose a file to upload" };
   }
 
-  const supabase = await createClient();
+  const supabase = await createClient("customer");
   const path = `clients/${client.id}/${Date.now()}-${file.name}`;
 
   const { error: uploadError } = await supabase.storage

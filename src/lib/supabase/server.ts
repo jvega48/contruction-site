@@ -1,13 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { Portal } from "@/lib/site";
+import { sessionCookie } from "@/lib/supabase/session-cookie";
 
-export async function createClient() {
+export async function createClient(portal: Portal = "staff") {
   const cookieStore = await cookies();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      ...sessionCookie(portal),
       cookies: {
         getAll() {
           return cookieStore.getAll();
