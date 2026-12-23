@@ -1,9 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { ADMIN_LANG_COOKIE, ADMIN_LANGS, translate, type AdminLang, type Translate } from "./core";
+import { ADMIN_LANG_COOKIE, ADMIN_LANGS, parseAdminLang, translate, type AdminLang, type Translate } from "./core";
 
 type State = { lang: AdminLang; setLang: (lang: AdminLang) => void };
 // Outside the admin (for example a shared component on a customer page) everything stays in English.
@@ -42,6 +42,24 @@ export function AdminLanguageProvider({ initial, children }: { initial: AdminLan
     },
     [router],
   );
+
+  // The choice may have been changed in another tab. Follow it, so one screen never mixes languages.
+  const pathname = usePathname();
+  useEffect(() => {
+    const sync = () => {
+      const saved = new RegExp(`(?:^|; )${ADMIN_LANG_COOKIE}=(\\w+)`).exec(document.cookie);
+      if (!saved || parseAdminLang(saved[1]) === lang) return;
+      setState(parseAdminLang(saved[1]));
+      router.refresh();
+    };
+    sync();
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [lang, pathname, router]);
 
   useEffect(() => {
     const previous = document.documentElement.lang;
