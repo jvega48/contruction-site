@@ -1,12 +1,18 @@
 import { Metadata } from "next";
 import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { dateLocale } from "@/lib/admin-i18n/core";
+import { getT } from "@/lib/admin-i18n/server";
 import { ScheduleForm } from "./schedule-form";
 
-export const metadata: Metadata = { title: "Scheduling" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Scheduling") };
+}
 
 export default async function AdminSchedulingPage() {
   await getAdminSession();
+  const { t, lang } = await getT();
 
   const [schedule, projects, employees, equipment] = await Promise.all([
     prisma.schedule.findMany({
@@ -21,7 +27,7 @@ export default async function AdminSchedulingPage() {
 
   const grouped = new Map<string, typeof schedule>();
   for (const entry of schedule) {
-    const key = entry.startsAt.toLocaleDateString(undefined, {
+    const key = entry.startsAt.toLocaleDateString(dateLocale(lang), {
       weekday: "long",
       month: "short",
       day: "numeric",
@@ -32,8 +38,8 @@ export default async function AdminSchedulingPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">Scheduling</h1>
-        <p className="text-muted-foreground">Assign employees and equipment to projects with conflict detection.</p>
+        <h1 className="text-2xl font-bold">{t("Scheduling")}</h1>
+        <p className="text-muted-foreground">{t("Assign employees and equipment to projects with conflict detection.")}</p>
       </div>
 
       <ScheduleForm
@@ -43,7 +49,7 @@ export default async function AdminSchedulingPage() {
       />
 
       <div className="space-y-6">
-        {grouped.size === 0 && <p className="text-sm text-muted-foreground">Nothing scheduled.</p>}
+        {grouped.size === 0 && <p className="text-sm text-muted-foreground">{t("Nothing scheduled.")}</p>}
         {[...grouped.entries()].map(([day, entries]) => (
           <div key={day}>
             <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{day}</h2>
@@ -53,14 +59,14 @@ export default async function AdminSchedulingPage() {
                   <div>
                     <p className="font-medium">{entry.project.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {entry.employee?.user.fullName ?? "Unassigned"}
+                      {entry.employee?.user.fullName ?? t("Unassigned")}
                       {entry.equipment ? ` · ${entry.equipment.name}` : ""}
                       {entry.notes ? ` · ${entry.notes}` : ""}
                     </p>
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {entry.startsAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} –{" "}
-                    {entry.endsAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+                    {entry.startsAt.toLocaleTimeString(dateLocale(lang), { hour: "numeric", minute: "2-digit" })} –{" "}
+                    {entry.endsAt.toLocaleTimeString(dateLocale(lang), { hour: "numeric", minute: "2-digit" })}
                   </span>
                 </div>
               ))}

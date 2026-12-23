@@ -7,9 +7,13 @@ import { requireInvoicingPage } from "@/lib/invoicing/session";
 import { can } from "@/lib/invoicing/permissions";
 import { loadFullInvoice } from "@/lib/invoicing/service";
 import { storageDriver } from "@/lib/invoicing/storage";
+import { getT } from "@/lib/admin-i18n/server";
 import { InvoiceEditor } from "./editor";
 
-export const metadata: Metadata = { title: "Edit invoice" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Edit invoice") };
+}
 
 function trimDecimal(v: string, minFrac = 0) {
   if (!v.includes(".")) return minFrac ? `${v}.${"0".repeat(minFrac)}` : v;
@@ -22,6 +26,7 @@ function trimDecimal(v: string, minFrac = 0) {
 export default async function EditInvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { dbUser } = await requireInvoicingPage("invoices.edit");
+  const { t } = await getT();
   const inv = await loadFullInvoice(id);
   if (!inv) notFound();
   if (inv.status !== "DRAFT") redirect(`/admin/invoices/${id}`);
@@ -36,7 +41,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <Link href={`/admin/invoices/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Invoice overview
+        <ArrowLeft className="size-4" /> {t("Invoice overview")}
       </Link>
       <InvoiceEditor
         invoiceId={inv.id}
@@ -44,7 +49,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
         revisionOf={revisionOf?.number ?? null}
         canAddCustomer={can(dbUser.role, "customers.edit")}
         storageReady={storageDriver() !== null}
-        branches={branches.map((b) => ({ id: b.id, label: `${b.name} — ${b.companyName}${b.active ? "" : " (inactive)"}` }))}
+        branches={branches.map((b) => ({ id: b.id, label: `${b.name} — ${b.companyName}${b.active ? "" : ` (${t("inactive##branch")})`}` }))}
         photos={inv.attachments.map((a) => ({
           id: a.id,
           fileName: a.fileName,

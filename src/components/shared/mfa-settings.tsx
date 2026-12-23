@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { enrollMfa, verifyMfaEnrollment, unenrollMfa } from "@/app/account/actions";
+import { useT } from "@/lib/admin-i18n/client";
 
 type Factor = { id: string; status: string };
 type VerifyState = { error?: string; success?: boolean };
 
 export function MfaSettings({ factors }: { factors: Factor[] }) {
+  const { t } = useT();
   const verifiedFactor = factors.find((f) => f.status === "verified");
   const [enrolling, setEnrolling] = useState(false);
   const [enrollData, setEnrollData] = useState<{ factorId: string; qrCode: string } | null>(null);
@@ -39,15 +41,15 @@ export function MfaSettings({ factors }: { factors: Factor[] }) {
   if (verifiedFactor) {
     return (
       <div className="space-y-3 rounded-lg border bg-card p-4">
-        <h3 className="text-sm font-semibold">Two-Factor Authentication</h3>
-        <p className="text-sm text-secondary">Enabled — your account is protected with an authenticator app.</p>
+        <h3 className="text-sm font-semibold">{t("Two-Factor Authentication")}</h3>
+        <p className="text-sm text-secondary">{t("Enabled — your account is protected with an authenticator app.")}</p>
         <Button
           variant="outline"
           size="sm"
           disabled={unenrollPending}
           onClick={() => startUnenroll(() => { unenrollMfa(verifiedFactor.id); })}
         >
-          {unenrollPending ? "Disabling..." : "Disable 2FA"}
+          {unenrollPending ? t("Disabling...") : t("Disable 2FA")}
         </Button>
       </div>
     );
@@ -56,13 +58,13 @@ export function MfaSettings({ factors }: { factors: Factor[] }) {
   if (enrolling && enrollData) {
     return (
       <div className="space-y-4 rounded-lg border bg-card p-4">
-        <h3 className="text-sm font-semibold">Set Up Two-Factor Authentication</h3>
+        <h3 className="text-sm font-semibold">{t("Set Up Two-Factor Authentication")}</h3>
         <p className="text-sm text-muted-foreground">
-          Scan this QR code with an authenticator app (Google Authenticator, 1Password, Authy), then enter the code below.
+          {t("Scan this QR code with an authenticator app (Google Authenticator, 1Password, Authy), then enter the code below.")}
         </p>
         <Image
           src={enrollData.qrCode}
-          alt="Scan this QR code with your authenticator app"
+          alt={t("Scan this QR code with your authenticator app")}
           width={200}
           height={200}
           unoptimized
@@ -70,18 +72,18 @@ export function MfaSettings({ factors }: { factors: Factor[] }) {
         />
         <form action={verifyAction} className="space-y-3">
           <input type="hidden" name="factorId" value={enrollData.factorId} />
-          {verifyState.error && <p className="text-sm text-destructive">{verifyState.error}</p>}
-          {verifyState.success && <p className="text-sm text-secondary">Two-factor authentication enabled.</p>}
+          {verifyState.error && <p className="text-sm text-destructive">{t(verifyState.error)}</p>}
+          {verifyState.success && <p className="text-sm text-secondary">{t("Two-factor authentication enabled.")}</p>}
           <div className="space-y-1.5">
-            <Label htmlFor="code">Verification code</Label>
+            <Label htmlFor="code">{t("Verification code")}</Label>
             <Input id="code" name="code" inputMode="numeric" maxLength={6} placeholder="123456" required />
           </div>
           <div className="flex gap-2">
             <Button type="submit" disabled={verifyPending}>
-              {verifyPending ? "Verifying..." : "Verify & Enable"}
+              {verifyPending ? t("Verifying...") : t("Verify & Enable")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setEnrolling(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
           </div>
         </form>
@@ -91,13 +93,13 @@ export function MfaSettings({ factors }: { factors: Factor[] }) {
 
   return (
     <div className="space-y-3 rounded-lg border bg-card p-4">
-      <h3 className="text-sm font-semibold">Two-Factor Authentication</h3>
+      <h3 className="text-sm font-semibold">{t("Two-Factor Authentication")}</h3>
       <p className="text-sm text-muted-foreground">
-        Add an extra layer of security to your account using an authenticator app.
+        {t("Add an extra layer of security to your account using an authenticator app.")}
       </p>
-      {enrollError && <p className="text-sm text-destructive">{enrollError}</p>}
+      {enrollError && <p className="text-sm text-destructive">{t(enrollError)}</p>}
       <Button size="sm" disabled={pending} onClick={startEnrollment}>
-        {pending ? "Starting..." : "Enable 2FA"}
+        {pending ? t("Starting...") : t("Enable 2FA")}
       </Button>
     </div>
   );

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { ArrowLeft, ExternalLink, Eye, Lock, Pencil } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { getT } from "@/lib/admin-i18n/server";
 import { requireInvoicingPage } from "@/lib/invoicing/session";
 import { can } from "@/lib/invoicing/permissions";
 import { effectiveStatus } from "@/lib/invoicing/service";
@@ -11,6 +12,7 @@ import { BtnLink, fmtDate, fmtDateTime, Notice, Panel, StatusBadge } from "@/com
 import { MAX_PROJECT_PHOTOS, publishProblems } from "@/lib/projects/service";
 import { flags } from "@/lib/flags";
 import { GalleryBadge } from "../gallery-badge";
+import { categoryLabel } from "../category-label";
 import { GalleryControls } from "./gallery-controls";
 import { ProjectPhotos } from "./project-photos";
 import { ProjectStatusSelect } from "./project-status-select";
@@ -21,8 +23,9 @@ import { AiSummary } from "./ai-summary";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
+  const { t } = await getT();
   const project = await prisma.project.findUnique({ where: { id }, select: { name: true } });
-  return { title: project?.name ?? "Project" };
+  return { title: project?.name ?? t("Project") };
 }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -44,6 +47,7 @@ export default async function AdminProjectDetailPage({
   const { id } = await params;
   const { saved } = await searchParams;
   const { dbUser } = await requireInvoicingPage("projects.view");
+  const { t, lang } = await getT();
   const canEdit = can(dbUser.role, "projects.edit");
   const canPublish = can(dbUser.role, "projects.publish");
   const canSeeInvoices = can(dbUser.role, "invoices.view");
@@ -87,7 +91,7 @@ export default async function AdminProjectDetailPage({
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <Link href="/admin/projects" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Projects
+        <ArrowLeft className="size-4" /> {t("Projects")}
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -97,87 +101,93 @@ export default async function AdminProjectDetailPage({
             <GalleryBadge status={project.galleryStatus} />
           </div>
           <p className="text-sm text-muted-foreground">
-            {[project.category, project.location].filter(Boolean).join(" · ") || "No category or location yet"}
+            {[categoryLabel(t, project.category), project.location].filter(Boolean).join(" · ") || t("No category or location yet")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canEdit && (
             <BtnLink href={`/admin/projects/${project.id}/edit`}>
-              <Pencil /> Edit
+              <Pencil /> {t("Edit")}
             </BtnLink>
           )}
           <BtnLink href={`/admin/projects/${project.id}/preview`}>
-            <Eye /> Preview
+            <Eye /> {t("Preview")}
           </BtnLink>
           {project.galleryStatus === "PUBLISHED" && project.slug && (
             <BtnLink href={`/portfolio/${project.slug}`} target="_blank">
-              <ExternalLink /> View live
+              <ExternalLink /> {t("View live")}
             </BtnLink>
           )}
         </div>
       </div>
 
-      {saved && <Notice tone="ok">Project saved.</Notice>}
+      {saved && <Notice tone="ok">{t("Project saved.")}</Notice>}
 
       <Panel
-        title="Website"
+        title={t("Website")}
         description={
           project.galleryStatus === "PUBLISHED"
-            ? `Public at /portfolio/${project.slug}${project.publishedAt ? ` since ${fmtDate(project.publishedAt)}` : ""}.`
+            ? project.publishedAt
+              ? t("Public at {path} since {date}.", { path: `/portfolio/${project.slug}`, date: fmtDate(project.publishedAt, lang) })
+              : t("Public at {path}.", { path: `/portfolio/${project.slug}` })
             : project.galleryStatus === "ARCHIVED"
-              ? "Archived: hidden from the website and from the default project list. Nothing was deleted."
-              : "Private: not on the website."
+              ? t("Archived: hidden from the website and from the default project list. Nothing was deleted.")
+              : t("Private: not on the website.")
         }
         actions={<GalleryControls projectId={project.id} status={project.galleryStatus} canEdit={canEdit} canPublish={canPublish} />}
       >
         {project.galleryStatus !== "PUBLISHED" && problems.length > 0 && (
-          <p className="text-sm text-muted-foreground">Before it can be published, add {problems.join(", ")}.</p>
+          <p className="text-sm text-muted-foreground">{t("Before it can be published, add {items}.", { items: t(problems.join(", ")) })}</p>
         )}
-        {!canPublish && <p className="text-sm text-muted-foreground">Publishing is done by an administrator or office manager.</p>}
+        {!canPublish && <p className="text-sm text-muted-foreground">{t("Publishing is done by an administrator or office manager.")}</p>}
         <p className="mt-2 text-xs text-muted-foreground">
-          Created {fmtDateTime(project.createdAt)}
-          {project.createdBy ? ` by ${project.createdBy.fullName}` : ""} · Last updated {fmtDateTime(project.updatedAt)}
-          {project.updatedBy ? ` by ${project.updatedBy.fullName}` : ""}
+          {project.createdBy
+            ? t("Created {date} by {name}", { date: fmtDateTime(project.createdAt, lang), name: project.createdBy.fullName })
+            : t("Created {date}", { date: fmtDateTime(project.createdAt, lang) })}{" "}
+          ·{" "}
+          {project.updatedBy
+            ? t("Last updated {date} by {name}", { date: fmtDateTime(project.updatedAt, lang), name: project.updatedBy.fullName })
+            : t("Last updated {date}", { date: fmtDateTime(project.updatedAt, lang) })}
         </p>
       </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Public details">
+        <Panel title={t("Public details")}>
           <dl className="space-y-3">
-            <Detail label="Summary">{project.summary}</Detail>
-            <Detail label="Completion date">{project.completionDate ? fmtDate(project.completionDate) : null}</Detail>
-            <Detail label="Description">{project.description}</Detail>
-            <Detail label="Scope of work">{project.scopeOfWork}</Detail>
-            <Detail label="Materials or services">{project.materialsUsed}</Detail>
+            <Detail label={t("Summary")}>{project.summary}</Detail>
+            <Detail label={t("Completion date")}>{project.completionDate ? fmtDate(project.completionDate, lang) : null}</Detail>
+            <Detail label={t("Description")}>{project.description}</Detail>
+            <Detail label={t("Scope of work")}>{project.scopeOfWork}</Detail>
+            <Detail label={t("Materials or services")}>{project.materialsUsed}</Detail>
           </dl>
         </Panel>
         <Panel
           title={
             <span className="inline-flex items-center gap-2">
-              <Lock className="size-4" /> Private details
+              <Lock className="size-4" /> {t("Private details")}
             </span>
           }
-          description="Staff only. Never on the website."
+          description={t("Staff only. Never on the website.")}
           className="border-amber-300/70 bg-amber-50/40 dark:bg-amber-950/20"
         >
           <dl className="space-y-3">
-            <Detail label="Customer">
+            <Detail label={t("Customer")}>
               {project.client ? (
                 <Link href={`/admin/customers/${project.client.id}`} className="font-medium underline-offset-4 hover:underline">
                   {customer}
                 </Link>
               ) : null}
             </Detail>
-            <Detail label="Reference">{project.reference}</Detail>
-            <Detail label="Job-site address">{project.address}</Detail>
-            <Detail label="Internal notes">{project.internalNotes}</Detail>
+            <Detail label={t("Reference")}>{project.reference}</Detail>
+            <Detail label={t("Job-site address")}>{project.address}</Detail>
+            <Detail label={t("Internal notes")}>{project.internalNotes}</Detail>
           </dl>
         </Panel>
       </div>
 
       <Panel
-        title={`Photos (${project.photos.length})`}
-        description="Label every photo Before, After, During construction or Other. Before and After photos are shown side by side on the website. The cover photo leads the gallery card. Photos marked Private stay staff-only."
+        title={t("Photos ({n})", { n: project.photos.length })}
+        description={t("Label every photo Before, After, During construction or Other. Before and After photos are shown side by side on the website. The cover photo leads the gallery card. Photos marked Private stay staff-only.")}
       >
         <ProjectPhotos
           projectId={project.id}
@@ -201,15 +211,19 @@ export default async function AdminProjectDetailPage({
 
       {canSeeInvoices && (
         <Panel
-          title={`Invoices (${invoices.length})`}
+          title={t("Invoices ({n})", { n: invoices.length })}
           description={
             invoices.length
-              ? `Invoiced ${formatCents(totalInvoiced)} · paid ${formatCents(totalPaid)} · balance ${formatCents(totalInvoiced - totalPaid)} (finalised invoices only). Staff only.`
-              : "Link an invoice to this project from the invoice’s page."
+              ? t("Invoiced {total} · paid {paid} · balance {balance} (finalised invoices only). Staff only.", {
+                  total: formatCents(totalInvoiced),
+                  paid: formatCents(totalPaid),
+                  balance: formatCents(totalInvoiced - totalPaid),
+                })
+              : t("Link an invoice to this project from the invoice’s page.")
           }
           actions={
             <BtnLink href={`/admin/invoices/history?project=${project.id}`} className="min-h-9">
-              Search in history
+              {t("Search in history")}
             </BtnLink>
           }
         >
@@ -225,8 +239,8 @@ export default async function AdminProjectDetailPage({
                         <StatusBadge status={effectiveStatus(inv)} />
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        {fmtDate(inv.invoiceDate)} · {formatCents(toCents(inv.total.toString()))}
-                        {inv.status !== "DRAFT" && inv.status !== "VOID" ? ` · balance ${formatCents(balance)}` : ""}
+                        {fmtDate(inv.invoiceDate, lang)} · {formatCents(toCents(inv.total.toString()))}
+                        {inv.status !== "DRAFT" && inv.status !== "VOID" ? ` · ${t("balance {amount}", { amount: formatCents(balance) })}` : ""}
                       </span>
                     </Link>
                   </li>
@@ -240,11 +254,11 @@ export default async function AdminProjectDetailPage({
       <section className="space-y-6 border-t pt-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold">Job tracking</h2>
+            <h2 className="text-lg font-semibold">{t("Job tracking")}</h2>
             <p className="text-sm text-muted-foreground">
-              Manager: {project.manager?.fullName ?? "Unassigned"}
-              {Number(project.budget) > 0 ? ` · Budget ${formatCents(toCents(project.budget.toString()))}` : ""}
-              {Number(project.spent) > 0 ? ` · Spent ${formatCents(toCents(project.spent.toString()))}` : ""}
+              {t("Manager: {name}", { name: project.manager?.fullName ?? t("Unassigned") })}
+              {Number(project.budget) > 0 ? ` · ${t("Budget {amount}", { amount: formatCents(toCents(project.budget.toString())) })}` : ""}
+              {Number(project.spent) > 0 ? ` · ${t("Spent {amount}", { amount: formatCents(toCents(project.spent.toString())) })}` : ""}
             </p>
           </div>
           {canEdit && <ProjectStatusSelect projectId={project.id} status={project.status} />}
@@ -253,20 +267,20 @@ export default async function AdminProjectDetailPage({
         {flags.aiFeatures && canEdit && <AiSummary projectId={project.id} />}
 
         <div>
-          <h3 className="mb-3 font-semibold">Tasks</h3>
+          <h3 className="mb-3 font-semibold">{t("Tasks")}</h3>
           <TaskBoard projectId={project.id} tasks={project.tasks} assignees={employees} />
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div>
-            <h3 className="mb-3 font-semibold">Daily logs</h3>
+            <h3 className="mb-3 font-semibold">{t("Daily logs")}</h3>
             {canEdit && <DailyLogForm projectId={project.id} />}
             <div className="mt-3 space-y-2">
-              {project.dailyLogs.length === 0 && <p className="text-sm text-muted-foreground">No daily logs.</p>}
+              {project.dailyLogs.length === 0 && <p className="text-sm text-muted-foreground">{t("No daily logs.")}</p>}
               {project.dailyLogs.map((log) => (
                 <div key={log.id} className="rounded-lg border bg-card p-3 text-sm">
                   <p className="text-xs text-muted-foreground">
-                    {fmtDate(log.logDate)} {log.weather ? `· ${log.weather}` : ""}
+                    {fmtDate(log.logDate, lang)} {log.weather ? `· ${log.weather}` : ""}
                   </p>
                   <p className="mt-1">{log.notes}</p>
                 </div>
@@ -274,8 +288,8 @@ export default async function AdminProjectDetailPage({
             </div>
           </div>
           <div>
-            <h3 className="mb-3 font-semibold">Change orders</h3>
-            <ChangeOrders projectId={project.id} changeOrders={project.changeOrders} />
+            <h3 className="mb-3 font-semibold">{t("Change orders")}</h3>
+            <ChangeOrders projectId={project.id} changeOrders={project.changeOrders.map((c) => ({ id: c.id, description: c.description, amount: Number(c.amount), approved: c.approved }))} />
           </div>
         </div>
       </section>

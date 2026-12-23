@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useT } from "@/lib/admin-i18n/client";
 import { createScheduleEntry } from "./actions";
 
 type State = { error?: string; success?: boolean };
@@ -25,6 +26,7 @@ export function ScheduleForm({
   employees: Option[];
   equipment: Option[];
 }) {
+  const { t } = useT();
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState<State, FormData>(
     async (_prev, formData) => {
@@ -37,13 +39,13 @@ export function ScheduleForm({
 
   return (
     <form ref={formRef} action={formAction} className="space-y-4 rounded-lg border bg-card p-4">
-      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+      {state.error && <p className="text-sm text-destructive">{t(state.error)}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="projectId">Project</Label>
+          <Label htmlFor="projectId">{t("Project")}</Label>
           <Select name="projectId" required>
             <SelectTrigger id="projectId">
-              <SelectValue placeholder="Select project" />
+              <SelectValue placeholder={t("Select project")} />
             </SelectTrigger>
             <SelectContent>
               {projects.map((p) => (
@@ -55,10 +57,10 @@ export function ScheduleForm({
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="employeeId">Employee (optional)</Label>
+          <Label htmlFor="employeeId">{t("Employee (optional)")}</Label>
           <Select name="employeeId">
             <SelectTrigger id="employeeId">
-              <SelectValue placeholder="Unassigned" />
+              <SelectValue placeholder={t("Unassigned")} />
             </SelectTrigger>
             <SelectContent>
               {employees.map((e) => (
@@ -70,10 +72,10 @@ export function ScheduleForm({
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="equipmentId">Equipment (optional)</Label>
+          <Label htmlFor="equipmentId">{t("Equipment (optional)")}</Label>
           <Select name="equipmentId">
             <SelectTrigger id="equipmentId">
-              <SelectValue placeholder="None" />
+              <SelectValue placeholder={t("None")} />
             </SelectTrigger>
             <SelectContent>
               {equipment.map((e) => (
@@ -86,20 +88,20 @@ export function ScheduleForm({
         </div>
         <div />
         <div className="space-y-1.5">
-          <Label htmlFor="startsAt">Starts at</Label>
+          <Label htmlFor="startsAt">{t("Starts at")}</Label>
           <Input id="startsAt" name="startsAt" type="datetime-local" required />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="endsAt">Ends at</Label>
+          <Label htmlFor="endsAt">{t("Ends at")}</Label>
           <Input id="endsAt" name="endsAt" type="datetime-local" required />
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="notes">Notes</Label>
+        <Label htmlFor="notes">{t("Notes")}</Label>
         <Input id="notes" name="notes" />
       </div>
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Scheduling..." : "Add to Schedule"}
+        {pending ? t("Scheduling...") : t("Add to Schedule")}
       </Button>
     </form>
   );

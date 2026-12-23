@@ -14,6 +14,8 @@ import { translate } from "./core";
 const KEEP = new Set(["J", "CSV", "PDF", "JLRR Construction", "AI", "USD"]);
 const TEXT_ATTRS = new Set(["placeholder", "title", "label", "aria-label", "alt", "description", "hint", "pendingLabel", "heading", "subtitle"]);
 const ROOTS = ["src/app/admin", "src/components/admin", "src/components/invoicing", "src/components/shared"];
+// Shared components that only customer pages use.
+const NOT_ADMIN = new Set(["src/components/shared/signature-pad.tsx"]);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -28,7 +30,7 @@ const wordy = (s: string) => /[A-Za-z]{2}/.test(s) && !KEEP.has(s.trim());
 export function scan(only?: string) {
   const raw: string[] = [];
   const missing: string[] = [];
-  for (const file of ROOTS.flatMap(files).filter((f) => !only || new RegExp(only).test(f))) {
+  for (const file of ROOTS.flatMap(files).filter((f) => !NOT_ADMIN.has(f)).filter((f) => !only || new RegExp(only).test(f))) {
     const src = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const at = (n: ts.Node) => `${file}:${src.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
     const literal = (n: ts.Node, visit: (n: ts.StringLiteralLike | ts.TemplateExpression) => void): void => {

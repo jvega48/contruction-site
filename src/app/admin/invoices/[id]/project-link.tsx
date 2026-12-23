@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { btn, inputCls } from "@/components/invoicing/ui";
+import { useT } from "@/lib/admin-i18n/client";
 import { linkInvoiceProject } from "../actions";
 
 export function ProjectLink({
@@ -17,6 +18,7 @@ export function ProjectLink({
   projects: { id: string; name: string }[];
   canEdit: boolean;
 }) {
+  const { t } = useT();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(current?.id ?? "");
@@ -31,11 +33,11 @@ export function ProjectLink({
             {current.name}
           </Link>
         ) : (
-          <span className="text-muted-foreground">Not linked</span>
+          <span className="text-muted-foreground">{t("Not linked")}</span>
         )}
         {canEdit && (
           <button type="button" className="text-xs font-semibold underline underline-offset-4" onClick={() => setEditing(true)}>
-            {current ? "Change" : "Link to a project"}
+            {current ? t("Change") : t("Link to a project")}
           </button>
         )}
       </dd>
@@ -44,8 +46,8 @@ export function ProjectLink({
 
   return (
     <dd className="space-y-2">
-      <select aria-label="Project" className={inputCls} value={value} onChange={(e) => setValue(e.target.value)}>
-        <option value="">No project</option>
+      <select aria-label={t("Project")} className={inputCls} value={value} onChange={(e) => setValue(e.target.value)}>
+        <option value="">{t("No project")}</option>
         {projects.map((p) => (
           <option key={p.id} value={p.id}>{p.name}</option>
         ))}
@@ -65,13 +67,13 @@ export function ProjectLink({
             })
           }
         >
-          {pending ? "Saving…" : "Save"}
+          {pending ? t("Saving…") : t("Save")}
         </button>
         <button type="button" className={btn("ghost", "min-h-9")} onClick={() => setEditing(false)}>
-          Cancel
+          {t("Cancel")}
         </button>
       </div>
-      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-xs text-destructive">{t(error)}</p>}
     </dd>
   );
 }

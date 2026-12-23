@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { ArrowLeft, ExternalLink, ImageIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { getT } from "@/lib/admin-i18n/server";
 import { requireInvoicingPage } from "@/lib/invoicing/session";
 import { can } from "@/lib/invoicing/permissions";
 import { BtnLink, fmtDate, Panel } from "@/components/invoicing/ui";
@@ -9,11 +10,15 @@ import { publishProblems, staffPhotoUrl } from "@/lib/projects/service";
 import { GalleryBadge } from "../gallery-badge";
 import { GalleryControls } from "../[id]/gallery-controls";
 
-export const metadata: Metadata = { title: "Project gallery" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Project gallery") };
+}
 
 /** What is on the public website, and what is ready to go on it. */
 export default async function GalleryManagementPage() {
   const { dbUser } = await requireInvoicingPage("projects.view");
+  const { t, lang } = await getT();
   const canEdit = can(dbUser.role, "projects.edit");
   const canPublish = can(dbUser.role, "projects.publish");
   const projects = await prisma.project.findMany({
@@ -47,16 +52,16 @@ export default async function GalleryManagementPage() {
               <GalleryBadge status={p.galleryStatus} />
             </span>
             <span className="block text-sm text-muted-foreground">
-              {p.photos.filter((ph) => ph.showOnSite).length} website photo(s)
-              {p.publishedAt && p.galleryStatus === "PUBLISHED" ? ` · published ${fmtDate(p.publishedAt)}` : ""}
-              {problems.length > 0 && p.galleryStatus !== "PUBLISHED" ? ` · needs ${problems.join(", ")}` : ""}
+              {t("{n} website photo(s)", { n: p.photos.filter((ph) => ph.showOnSite).length })}
+              {p.publishedAt && p.galleryStatus === "PUBLISHED" ? ` · ${t("published {date}", { date: fmtDate(p.publishedAt, lang) })}` : ""}
+              {problems.length > 0 && p.galleryStatus !== "PUBLISHED" ? ` · ${t("needs {items}", { items: t(problems.join(", ")) })}` : ""}
             </span>
           </span>
         </Link>
         <div className="flex flex-wrap gap-2">
           {p.galleryStatus === "PUBLISHED" && p.slug && (
             <BtnLink href={`/portfolio/${p.slug}`} target="_blank" className="min-h-9">
-              <ExternalLink /> Live
+              <ExternalLink /> {t("Live")}
             </BtnLink>
           )}
           <GalleryControls projectId={p.id} status={p.galleryStatus} canEdit={canEdit} canPublish={canPublish} />
@@ -68,26 +73,26 @@ export default async function GalleryManagementPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <Link href="/admin/projects" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Projects
+        <ArrowLeft className="size-4" /> {t("Projects")}
       </Link>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Project gallery</h1>
-          <p className="text-muted-foreground">Manage what appears on the public Portfolio page.</p>
+          <h1 className="text-2xl font-bold">{t("Project gallery")}</h1>
+          <p className="text-muted-foreground">{t("Manage what appears on the public Portfolio page.")}</p>
         </div>
         <BtnLink href="/portfolio" target="_blank">
-          <ExternalLink /> Open public gallery
+          <ExternalLink /> {t("Open public gallery")}
         </BtnLink>
       </div>
 
-      <Panel title={`On the website (${published.length})`}>
-        {published.length ? <ul className="divide-y rounded-lg border">{published.map((p) => <Row key={p.id} p={p} />)}</ul> : <p className="text-sm text-muted-foreground">Nothing is published yet. The public page shows a “not published yet” message.</p>}
+      <Panel title={t("On the website ({n})", { n: published.length })}>
+        {published.length ? <ul className="divide-y rounded-lg border">{published.map((p) => <Row key={p.id} p={p} />)}</ul> : <p className="text-sm text-muted-foreground">{t("Nothing is published yet. The public page shows a “not published yet” message.")}</p>}
       </Panel>
-      <Panel title={`Ready to publish (${ready.length})`} description="Has a title, a summary and at least one website photo.">
-        {ready.length ? <ul className="divide-y rounded-lg border">{ready.map((p) => <Row key={p.id} p={p} />)}</ul> : <p className="text-sm text-muted-foreground">No projects are ready.</p>}
+      <Panel title={t("Ready to publish ({n})", { n: ready.length })} description={t("Has a title, a summary and at least one website photo.")}>
+        {ready.length ? <ul className="divide-y rounded-lg border">{ready.map((p) => <Row key={p.id} p={p} />)}</ul> : <p className="text-sm text-muted-foreground">{t("No projects are ready.")}</p>}
       </Panel>
-      <Panel title={`Still being prepared (${notReady.length})`}>
-        {notReady.length ? <ul className="divide-y rounded-lg border">{notReady.map((p) => <Row key={p.id} p={p} />)}</ul> : <p className="text-sm text-muted-foreground">Nothing in progress.</p>}
+      <Panel title={t("Still being prepared ({n})", { n: notReady.length })}>
+        {notReady.length ? <ul className="divide-y rounded-lg border">{notReady.map((p) => <Row key={p.id} p={p} />)}</ul> : <p className="text-sm text-muted-foreground">{t("Nothing in progress.")}</p>}
       </Panel>
     </div>
   );

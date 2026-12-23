@@ -19,11 +19,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Plus } from "lucide-react";
+import { useT } from "@/lib/admin-i18n/client";
 import { createEquipment } from "./actions";
 
 type State = { error?: string; success?: boolean };
 
 export function NewEquipmentDialog() {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState<State, FormData>(
@@ -40,43 +42,43 @@ export function NewEquipmentDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger nativeButton={false} render={<Button />}>
+      <DialogTrigger render={<Button />}>
         <Plus className="mr-1.5 h-4 w-4" />
-        Add Equipment
+        {t("Add Equipment")}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Equipment</DialogTitle>
+          <DialogTitle>{t("Add Equipment")}</DialogTitle>
         </DialogHeader>
         <form ref={formRef} action={formAction} className="space-y-4">
-          {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+          {state.error && <p className="text-sm text-destructive">{t(state.error)}</p>}
           <div className="space-y-1.5">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">{t("Name")}</Label>
             <Input id="name" name="name" required />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="type">Type</Label>
+            <Label htmlFor="type">{t("Type")}</Label>
             <Select name="type" defaultValue="TOOL">
               <SelectTrigger id="type">
-                <SelectValue />
+                <SelectValue>{(value: string) => t(value)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="VEHICLE">Vehicle</SelectItem>
-                <SelectItem value="HEAVY_EQUIPMENT">Heavy Equipment</SelectItem>
-                <SelectItem value="TOOL">Tool</SelectItem>
+                <SelectItem value="VEHICLE">{t("Vehicle")}</SelectItem>
+                <SelectItem value="HEAVY_EQUIPMENT">{t("Heavy Equipment")}</SelectItem>
+                <SelectItem value="TOOL">{t("Tool")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="serialNumber">Serial number</Label>
+            <Label htmlFor="serialNumber">{t("Serial number")}</Label>
             <Input id="serialNumber" name="serialNumber" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="nextServiceAt">Next service date</Label>
+            <Label htmlFor="nextServiceAt">{t("Next service date")}</Label>
             <Input id="nextServiceAt" name="nextServiceAt" type="date" />
           </div>
           <Button type="submit" disabled={pending} className="w-full">
-            {pending ? "Saving..." : "Add Equipment"}
+            {pending ? t("Saving...") : t("Add Equipment")}
           </Button>
         </form>
       </DialogContent>

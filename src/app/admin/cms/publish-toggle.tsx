@@ -2,9 +2,11 @@
 
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/admin-i18n/client";
 import { togglePublishBlogPost } from "./actions";
 
 export function PublishToggle({ postId, published }: { postId: string; published: boolean }) {
+  const { t } = useT();
   const [pending, startTransition] = useTransition();
 
   return (
@@ -14,7 +16,7 @@ export function PublishToggle({ postId, published }: { postId: string; published
       disabled={pending}
       onClick={() => startTransition(() => { togglePublishBlogPost(postId, !published); })}
     >
-      {published ? "Unpublish" : "Publish"}
+      {published ? t("Unpublish") : t("Publish")}
     </Button>
   );
 }

@@ -4,12 +4,18 @@ import { Download } from "lucide-react";
 import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { dateLocale } from "@/lib/admin-i18n/core";
+import { getT } from "@/lib/admin-i18n/server";
 import { RevenueChart, EmployeeHoursChart, MaterialCostChart } from "./charts";
 
-export const metadata: Metadata = { title: "Reports" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Reports") };
+}
 
 export default async function AdminReportsPage() {
   await getAdminSession();
+  const { t, lang } = await getT();
 
   const sixMonthsAgo = new Date();
   sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
@@ -28,12 +34,12 @@ export default async function AdminReportsPage() {
   for (let i = 5; i >= 0; i--) {
     const d = new Date();
     d.setMonth(d.getMonth() - i);
-    const label = d.toLocaleDateString(undefined, { month: "short" });
+    const label = d.toLocaleDateString(dateLocale(lang), { month: "short" });
     monthLabels.push(label);
     revenueByMonth.set(label, 0);
   }
   for (const payment of payments) {
-    const label = payment.paidAt.toLocaleDateString(undefined, { month: "short" });
+    const label = payment.paidAt.toLocaleDateString(dateLocale(lang), { month: "short" });
     if (revenueByMonth.has(label)) {
       revenueByMonth.set(label, (revenueByMonth.get(label) ?? 0) + Number(payment.amount));
     }
@@ -61,34 +67,34 @@ export default async function AdminReportsPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Reports</h1>
-          <p className="text-muted-foreground">Revenue, labor, and material insights.</p>
+          <h1 className="text-2xl font-bold">{t("Reports")}</h1>
+          <p className="text-muted-foreground">{t("Revenue, labor, and material insights.")}</p>
         </div>
         <Link
           href="/admin/reports/export"
           className="flex items-center gap-1.5 text-sm text-secondary hover:underline"
         >
           <Download className="h-4 w-4" />
-          Export invoices CSV
+          {t("Export invoices CSV")}
         </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Revenue (6mo)</p>
+            <p className="text-sm text-muted-foreground">{t("Revenue (6mo)")}</p>
             <p className="text-2xl font-bold">${totalRevenue.toLocaleString()}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Outstanding</p>
+            <p className="text-sm text-muted-foreground">{t("Outstanding")}</p>
             <p className="text-2xl font-bold">${outstanding.toLocaleString()}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Completed Projects</p>
+            <p className="text-sm text-muted-foreground">{t("Completed Projects")}</p>
             <p className="text-2xl font-bold">{completedProjects}</p>
           </CardContent>
         </Card>
@@ -96,7 +102,7 @@ export default async function AdminReportsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Revenue Trend</CardTitle>
+          <CardTitle>{t("Revenue Trend")}</CardTitle>
         </CardHeader>
         <CardContent>
           <RevenueChart data={revenueData} />
@@ -106,11 +112,11 @@ export default async function AdminReportsPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Employee Hours</CardTitle>
+            <CardTitle>{t("Employee Hours")}</CardTitle>
           </CardHeader>
           <CardContent>
             {hoursData.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No completed time entries yet.</p>
+              <p className="text-sm text-muted-foreground">{t("No completed time entries yet.")}</p>
             ) : (
               <EmployeeHoursChart data={hoursData} />
             )}
@@ -118,11 +124,11 @@ export default async function AdminReportsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Material Inventory Value</CardTitle>
+            <CardTitle>{t("Material Inventory Value")}</CardTitle>
           </CardHeader>
           <CardContent>
             {materialData.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No materials tracked yet.</p>
+              <p className="text-sm text-muted-foreground">{t("No materials tracked yet.")}</p>
             ) : (
               <MaterialCostChart data={materialData} />
             )}

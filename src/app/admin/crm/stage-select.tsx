@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useT } from "@/lib/admin-i18n/client";
 import { updateClientStage } from "./actions";
 import type { LeadStage } from "@/generated/prisma/enums";
 
@@ -21,6 +22,7 @@ const stages: { value: LeadStage; label: string }[] = [
 ];
 
 export function StageSelect({ clientId, stage }: { clientId: string; stage: LeadStage }) {
+  const { t } = useT();
   const [pending, startTransition] = useTransition();
 
   return (
@@ -30,12 +32,12 @@ export function StageSelect({ clientId, stage }: { clientId: string; stage: Lead
       onValueChange={(value) => startTransition(() => { updateClientStage(clientId, value as LeadStage); })}
     >
       <SelectTrigger className="h-8 w-full text-xs">
-        <SelectValue />
+        <SelectValue>{(value: string) => t(value)}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {stages.map((s) => (
           <SelectItem key={s.value} value={s.value}>
-            {s.label}
+            {t(s.label)}
           </SelectItem>
         ))}
       </SelectContent>

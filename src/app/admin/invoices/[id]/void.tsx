@@ -4,9 +4,11 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Ban } from "lucide-react";
 import { Btn, Field, inputCls, Notice, Panel } from "@/components/invoicing/ui";
+import { useT } from "@/lib/admin-i18n/client";
 import { voidInvoiceAction } from "../actions";
 
 export function VoidPanel({ invoiceId, number, hasPayments }: { invoiceId: string; number: string; hasPayments: boolean }) {
+  const { t } = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -15,20 +17,20 @@ export function VoidPanel({ invoiceId, number, hasPayments }: { invoiceId: strin
   const [pending, start] = useTransition();
 
   return (
-    <Panel title="Void invoice" description="Voiding cancels the invoice. It stays on record, keeps its number and can't be undone." className="border-destructive/30">
+    <Panel title={t("Void invoice")} description={t("Voiding cancels the invoice. It stays on record, keeps its number and can't be undone.")} className="border-destructive/30">
       {hasPayments ? (
-        <Notice tone="warn">This invoice has payments recorded. Reverse them first if the invoice really should be voided.</Notice>
+        <Notice tone="warn">{t("This invoice has payments recorded. Reverse them first if the invoice really should be voided.")}</Notice>
       ) : !open ? (
-        <Btn variant="dangerOutline" onClick={() => setOpen(true)}><Ban /> Void this invoice…</Btn>
+        <Btn variant="dangerOutline" onClick={() => setOpen(true)}><Ban /> {t("Void this invoice…")}</Btn>
       ) : (
         <div className="space-y-3">
-          <Field label="Reason" htmlFor="void-reason">
-            <input id="void-reason" className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Created by mistake" />
+          <Field label={t("Reason")} htmlFor="void-reason">
+            <input id="void-reason" className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("e.g. Created by mistake")} />
           </Field>
-          <Field label={`Type ${number} to confirm`} htmlFor="void-confirm">
+          <Field label={t("Type {number} to confirm", { number })} htmlFor="void-confirm">
             <input id="void-confirm" className={inputCls} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
           </Field>
-          {error && <Notice tone="error">{error}</Notice>}
+          {error && <Notice tone="error">{t(error)}</Notice>}
           <div className="flex flex-wrap gap-2">
             <Btn
               variant="danger"
@@ -42,9 +44,9 @@ export function VoidPanel({ invoiceId, number, hasPayments }: { invoiceId: strin
                 })
               }
             >
-              {pending ? "Voiding…" : `Void ${number}`}
+              {pending ? t("Voiding…") : <>{t("Void##verb")} {number}</>}
             </Btn>
-            <Btn onClick={() => setOpen(false)}>Cancel</Btn>
+            <Btn onClick={() => setOpen(false)}>{t("Cancel")}</Btn>
           </div>
         </div>
       )}

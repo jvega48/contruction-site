@@ -10,11 +10,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useT } from "@/lib/admin-i18n/client";
 import { addCrmActivity } from "../actions";
 
 type State = { error?: string; success?: boolean };
 
 export function ActivityForm({ clientId }: { clientId: string }) {
+  const { t } = useT();
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState<State, FormData>(
     async (_prev, formData) => {
@@ -28,25 +30,25 @@ export function ActivityForm({ clientId }: { clientId: string }) {
   return (
     <form ref={formRef} action={formAction} className="space-y-3 rounded-lg border bg-card p-4">
       <input type="hidden" name="clientId" value={clientId} />
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Select name="type" defaultValue="note">
-          <SelectTrigger className="w-36">
-            <SelectValue />
+          <SelectTrigger className="min-w-36">
+            <SelectValue>{(value: string) => t(value)}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="call">Call</SelectItem>
-            <SelectItem value="email">Email</SelectItem>
-            <SelectItem value="meeting">Meeting</SelectItem>
-            <SelectItem value="note">Note</SelectItem>
-            <SelectItem value="follow_up">Follow-up</SelectItem>
+            <SelectItem value="call">{t("Call")}</SelectItem>
+            <SelectItem value="email">{t("Email")}</SelectItem>
+            <SelectItem value="meeting">{t("Meeting")}</SelectItem>
+            <SelectItem value="note">{t("Note")}</SelectItem>
+            <SelectItem value="follow_up">{t("Follow-up")}</SelectItem>
           </SelectContent>
         </Select>
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving..." : "Log Activity"}
+          {pending ? t("Saving...") : t("Log Activity")}
         </Button>
       </div>
-      <Textarea name="notes" placeholder="What happened?" rows={2} required />
-      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+      <Textarea name="notes" placeholder={t("What happened?")} rows={2} required />
+      {state.error && <p className="text-sm text-destructive">{t(state.error)}</p>}
     </form>
   );
 }

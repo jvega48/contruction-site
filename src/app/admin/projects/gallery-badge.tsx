@@ -1,3 +1,4 @@
+import { getT } from "@/lib/admin-i18n/server";
 import { GALLERY_STATUS_LABEL } from "@/lib/projects/service";
 
 const TONE: Record<string, string> = {
@@ -7,10 +8,11 @@ const TONE: Record<string, string> = {
   ARCHIVED: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200",
 };
 
-export function GalleryBadge({ status }: { status: keyof typeof GALLERY_STATUS_LABEL }) {
+export async function GalleryBadge({ status }: { status: keyof typeof GALLERY_STATUS_LABEL }) {
+  const { t } = await getT();
   return (
     <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONE[status]}`}>
-      {GALLERY_STATUS_LABEL[status]}
+      {t(GALLERY_STATUS_LABEL[status])}
     </span>
   );
 }

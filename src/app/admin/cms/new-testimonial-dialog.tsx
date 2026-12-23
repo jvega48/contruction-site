@@ -13,11 +13,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus } from "lucide-react";
+import { useT } from "@/lib/admin-i18n/client";
 import { createTestimonial } from "./actions";
 
 type State = { error?: string; success?: boolean };
 
 export function NewTestimonialDialog() {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState<State, FormData>(
@@ -34,40 +36,40 @@ export function NewTestimonialDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger nativeButton={false} render={<Button size="sm" />}>
+      <DialogTrigger render={<Button size="sm" />}>
         <Plus className="mr-1.5 h-4 w-4" />
-        New Testimonial
+        {t("New Testimonial")}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New Testimonial</DialogTitle>
+          <DialogTitle>{t("New Testimonial")}</DialogTitle>
         </DialogHeader>
         <form ref={formRef} action={formAction} className="space-y-4">
-          {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+          {state.error && <p className="text-sm text-destructive">{t(state.error)}</p>}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">{t("Name")}</Label>
               <Input id="name" name="name" required />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="company">Company (optional)</Label>
+              <Label htmlFor="company">{t("Company (optional)")}</Label>
               <Input id="company" name="company" />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="quote">Quote</Label>
+            <Label htmlFor="quote">{t("Quote")}</Label>
             <Textarea id="quote" name="quote" rows={3} required />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="rating">Rating (1-5)</Label>
+            <Label htmlFor="rating">{t("Rating (1-5)")}</Label>
             <Input id="rating" name="rating" type="number" min={1} max={5} defaultValue={5} />
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="featured" className="h-4 w-4" />
-            Feature on homepage
+            {t("Feature on homepage")}
           </label>
           <Button type="submit" disabled={pending} className="w-full">
-            {pending ? "Saving..." : "Save Testimonial"}
+            {pending ? t("Saving...") : t("Save Testimonial")}
           </Button>
         </form>
       </DialogContent>

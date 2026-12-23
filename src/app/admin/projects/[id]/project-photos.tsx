@@ -11,6 +11,7 @@ import {
   photoFileProblem,
   type PhotoCategoryValue,
 } from "@/lib/projects/photo-categories";
+import { useT } from "@/lib/admin-i18n/client";
 import { deleteProjectPhoto, reorderProjectPhotos, setCoverPhoto, updateProjectPhoto } from "../gallery-actions";
 
 export type ManagedPhoto = {
@@ -39,9 +40,10 @@ const BADGE: Record<PhotoCategoryValue, string> = {
 };
 
 export function CategoryBadge({ category, className = "" }: { category: PhotoCategoryValue; className?: string }) {
+  const { t } = useT();
   return (
     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${BADGE[category]} ${className}`}>
-      {PHOTO_CATEGORY_LABEL[category]}
+      {t(PHOTO_CATEGORY_LABEL[category])}
     </span>
   );
 }
@@ -56,6 +58,9 @@ type Staged = {
   error?: string;
 };
 
+/** `text` is English; it is translated when shown. `reasons` are separate messages placed at {reasons}. */
+type Message = { tone: "error" | "ok"; text: string; reasons?: string[] };
+
 export function ProjectPhotos({
   projectId,
   initial,
@@ -68,10 +73,11 @@ export function ProjectPhotos({
   maxPhotos: number;
 }) {
   const router = useRouter();
+  const { t } = useT();
   const [photos, setPhotos] = useState(initial);
   const [staged, setStaged] = useState<Staged[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [message, setMessage] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [filter, setFilter] = useState<PhotoCategoryValue | "ALL">("ALL");
@@ -142,7 +148,7 @@ export function ProjectPhotos({
     }
     if (accepted.length) setStaged((s) => [...s, ...accepted]);
     if (rejected.length) {
-      setMessage({ tone: "error", text: `Not added: ${rejected.join(" ")} Accepted: JPEG, PNG or WebP, up to 30 MB each.` });
+      setMessage({ tone: "error", text: "Not added: {reasons} Accepted: JPEG, PNG or WebP, up to 30 MB each.", reasons: rejected });
     }
   }
 
@@ -205,7 +211,7 @@ export function ProjectPhotos({
     setMessage(null);
     const problem = photoFileProblem(file);
     if (problem) {
-      setMessage({ tone: "error", text: `${problem} Accepted: JPEG, PNG or WebP, up to 30 MB.` });
+      setMessage({ tone: "error", text: "{reasons} Accepted: JPEG, PNG or WebP, up to 30 MB.", reasons: [problem] });
       return;
     }
     try {
@@ -267,7 +273,7 @@ export function ProjectPhotos({
 
   return (
     <div className="space-y-4">
-      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+      {message && <Notice tone={message.tone}>{t(message.text, message.reasons && { reasons: message.reasons.map((r) => t(r)).join(" ") })}</Notice>}
 
       {canEdit && (
         <div
@@ -283,18 +289,17 @@ export function ProjectPhotos({
           }}
           className={`rounded-xl border-2 border-dashed p-6 text-center transition-colors ${dragOver ? "border-secondary bg-secondary/5" : "border-border"}`}
         >
-          <p className="text-sm text-muted-foreground">Drag photos here, or</p>
+          <p className="text-sm text-muted-foreground">{t("Drag photos here, or")}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-3">
             <Btn variant="dark" disabled={uploading} onClick={() => fileRef.current?.click()}>
-              <ImagePlus /> Choose photos
+              <ImagePlus /> {t("Choose photos")}
             </Btn>
             <Btn disabled={uploading} onClick={() => cameraRef.current?.click()}>
-              <Camera /> Take photo
+              <Camera /> {t("Take photo")}
             </Btn>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            JPEG, PNG or WebP, up to 30 MB each and {maxPhotos} per project. You’ll see a preview and label each photo before it is uploaded.
-            Photos are resized and location data is removed.
+            {t("JPEG, PNG or WebP, up to 30 MB each and {n} per project. You’ll see a preview and label each photo before it is uploaded. Photos are resized and location data is removed.", { n: maxPhotos })}
           </p>
           <input
             ref={fileRef}
@@ -336,20 +341,20 @@ export function ProjectPhotos({
       )}
 
       {staged.length > 0 && (
-        <section aria-label="Photos ready to upload" className="space-y-3 rounded-xl border bg-muted/30 p-4">
+        <section aria-label={t("Photos ready to upload")} className="space-y-3 rounded-xl border bg-muted/30 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-semibold">Ready to upload ({staged.length})</h3>
+              <h3 className="font-semibold">{t("Ready to upload ({n})", { n: staged.length })}</h3>
               <p className="text-xs text-muted-foreground">
-                Not saved yet. Label every photo, then upload.
-                {unlabelled > 0 && <span className="text-destructive"> {unlabelled} still need a label.</span>}
+                {t("Not saved yet. Label every photo, then upload.")}
+                {unlabelled > 0 && <span className="text-destructive"> {t("{n} still need a label.", { n: unlabelled })}</span>}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2 text-sm">
-                <span>Label all as</span>
+                <span>{t("Label all as")}</span>
                 <select
-                  aria-label="Label all photos as"
+                  aria-label={t("Label all photos as")}
                   className={`${inputCls} w-auto`}
                   value=""
                   disabled={uploading}
@@ -357,14 +362,14 @@ export function ProjectPhotos({
                     if (e.target.value) setAllCategories(e.target.value as PhotoCategoryValue);
                   }}
                 >
-                  <option value="">Choose…</option>
+                  <option value="">{t("Choose…")}</option>
                   {PHOTO_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{PHOTO_CATEGORY_LABEL[c]}</option>
+                    <option key={c} value={c}>{t(PHOTO_CATEGORY_LABEL[c])}</option>
                   ))}
                 </select>
               </label>
               <Btn variant="primary" disabled={uploading || toUpload.length === 0} onClick={() => void uploadStaged()}>
-                <Upload /> {progress ? `Uploading ${Math.min(progress.done + 1, progress.total)} of ${progress.total}…` : `Upload ${toUpload.length} photo${toUpload.length === 1 ? "" : "s"}`}
+                <Upload /> {progress ? t("Uploading {n} of {total}…", { n: Math.min(progress.done + 1, progress.total), total: progress.total }) : toUpload.length === 1 ? t("Upload {n} photo", { n: 1 }) : t("Upload {n} photos", { n: toUpload.length })}
               </Btn>
             </div>
           </div>
@@ -377,28 +382,28 @@ export function ProjectPhotos({
             {staged.map((s) => (
               <li key={s.key} data-testid="staged-photo" className={`overflow-hidden rounded-xl border bg-card ${s.state === "error" ? "border-destructive" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- local preview of a file not uploaded yet */}
-                <img src={s.preview} alt={`Preview of ${s.file.name}`} className={`aspect-[4/3] w-full object-cover ${s.state === "uploading" ? "opacity-50" : ""}`} />
+                <img src={s.preview} alt={t("Preview of {name}", { name: s.file.name })} className={`aspect-[4/3] w-full object-cover ${s.state === "uploading" ? "opacity-50" : ""}`} />
                 <div className="space-y-2 p-3 text-sm">
                   <p className="truncate text-xs text-muted-foreground">
                     {s.file.name} · {kb(s.file.size)}
                   </p>
                   <select
-                    aria-label={`Label for ${s.file.name}`}
+                    aria-label={t("Label for {name}", { name: s.file.name })}
                     className={`${inputCls} ${!s.category ? "border-destructive" : ""}`}
                     value={s.category}
                     disabled={s.state === "uploading"}
                     onChange={(e) => setStagedCategory(s.key, e.target.value as PhotoCategoryValue | "")}
                   >
-                    <option value="">Choose a label…</option>
+                    <option value="">{t("Choose a label…")}</option>
                     {PHOTO_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>{PHOTO_CATEGORY_LABEL[c]}</option>
+                      <option key={c} value={c}>{t(PHOTO_CATEGORY_LABEL[c])}</option>
                     ))}
                   </select>
-                  {s.state === "uploading" && <p className="text-muted-foreground">Uploading…</p>}
-                  {s.state === "error" && <p role="alert" className="text-destructive">{s.error}</p>}
+                  {s.state === "uploading" && <p className="text-muted-foreground">{t("Uploading…")}</p>}
+                  {s.state === "error" && <p role="alert" className="text-destructive">{s.error && t(s.error)}</p>}
                   {s.state !== "uploading" && (
                     <Btn variant="ghost" className="text-destructive" onClick={() => unstage(s.key)}>
-                      <X /> Remove
+                      <X /> {t("Remove")}
                     </Btn>
                   )}
                 </div>
@@ -409,7 +414,7 @@ export function ProjectPhotos({
       )}
 
       {photos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Show photos by label">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Show photos by label")}>
           {(["ALL", ...PHOTO_CATEGORIES] as const).map((c) => (
             <button
               key={c}
@@ -418,17 +423,17 @@ export function ProjectPhotos({
               aria-pressed={filter === c}
               className={`min-h-9 rounded-full border px-3 text-sm ${filter === c ? "border-foreground bg-foreground text-background" : "hover:bg-muted"}`}
             >
-              {c === "ALL" ? `All (${photos.length})` : `${PHOTO_CATEGORY_LABEL[c]} (${counts[c]})`}
+              {c === "ALL" ? t("All ({n})##photos", { n: photos.length }) : `${t(PHOTO_CATEGORY_LABEL[c])} (${counts[c]})`}
             </button>
           ))}
-          {filter !== "ALL" && <span className="text-xs text-muted-foreground">Show all photos to change their order.</span>}
+          {filter !== "ALL" && <span className="text-xs text-muted-foreground">{t("Show all photos to change their order.")}</span>}
         </div>
       )}
 
       {photos.length === 0 && staged.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No photos yet.</p>
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("No photos yet.")}</p>
       ) : shown.length === 0 && photos.length > 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No photos with this label.</p>
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("No photos with this label.")}</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((ph) => {
@@ -447,11 +452,11 @@ export function ProjectPhotos({
                   </a>
                   {ph.isCover && (
                     <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
-                      <Star className="size-3" /> Cover
+                      <Star className="size-3" /> {t("Cover")}
                     </span>
                   )}
                   {!ph.showOnSite && (
-                    <span className="absolute right-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-semibold">Private</span>
+                    <span className="absolute right-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-semibold">{t("Private##photo")}</span>
                   )}
                   <CategoryBadge category={ph.category} className="absolute bottom-2 left-2 shadow" />
                 </div>
@@ -463,9 +468,9 @@ export function ProjectPhotos({
                   {canEdit ? (
                     <>
                       <label className="block text-xs font-medium">
-                        Label
+                        {t("Label")}
                         <select
-                          aria-label={`Label for ${ph.fileName}`}
+                          aria-label={t("Label for {name}", { name: ph.fileName })}
                           className={`${inputCls} mt-1`}
                           value={ph.category}
                           disabled={busy}
@@ -474,13 +479,13 @@ export function ProjectPhotos({
                           }
                         >
                           {PHOTO_CATEGORIES.map((c) => (
-                            <option key={c} value={c}>{PHOTO_CATEGORY_LABEL[c]}</option>
+                            <option key={c} value={c}>{t(PHOTO_CATEGORY_LABEL[c])}</option>
                           ))}
                         </select>
                       </label>
                       <input
-                        aria-label="Caption"
-                        placeholder="Caption"
+                        aria-label={t("Caption##project photo")}
+                        placeholder={t("Caption##project photo")}
                         className={inputCls}
                         defaultValue={ph.caption ?? ""}
                         maxLength={300}
@@ -489,8 +494,8 @@ export function ProjectPhotos({
                         }}
                       />
                       <textarea
-                        aria-label="Description"
-                        placeholder="Description (optional)"
+                        aria-label={t("Description")}
+                        placeholder={t("Description (optional)")}
                         rows={2}
                         className={inputCls}
                         defaultValue={ph.description ?? ""}
@@ -507,13 +512,13 @@ export function ProjectPhotos({
                           disabled={busy}
                           onChange={(e) => saveDetails(ph, { showOnSite: e.target.checked })}
                         />
-                        Show on the website
+                        {t("Show on the website")}
                       </label>
                       <div className="flex flex-wrap gap-1">
-                        <Btn variant="ghost" aria-label="Move earlier" disabled={busy || filter !== "ALL" || idx === 0} onClick={() => move(idx, -1)}>
+                        <Btn variant="ghost" aria-label={t("Move earlier")} disabled={busy || filter !== "ALL" || idx === 0} onClick={() => move(idx, -1)}>
                           <ArrowUp />
                         </Btn>
-                        <Btn variant="ghost" aria-label="Move later" disabled={busy || filter !== "ALL" || idx === photos.length - 1} onClick={() => move(idx, 1)}>
+                        <Btn variant="ghost" aria-label={t("Move later")} disabled={busy || filter !== "ALL" || idx === photos.length - 1} onClick={() => move(idx, 1)}>
                           <ArrowDown />
                         </Btn>
                         {!ph.isCover && (
@@ -522,7 +527,7 @@ export function ProjectPhotos({
                             disabled={busy}
                             onClick={() => run(() => setCoverPhoto(ph.id), () => setPhotos((p) => p.map((x) => ({ ...x, isCover: x.id === ph.id, showOnSite: x.id === ph.id ? true : x.showOnSite }))))}
                           >
-                            <Star /> Make cover
+                            <Star /> {t("Make cover")}
                           </Btn>
                         )}
                         <Btn
@@ -533,7 +538,7 @@ export function ProjectPhotos({
                             replaceRef.current?.click();
                           }}
                         >
-                          <RefreshCw /> Replace
+                          <RefreshCw /> {t("Replace")}
                         </Btn>
                         {confirmRemove === ph.id ? (
                           <>
@@ -551,14 +556,14 @@ export function ProjectPhotos({
                                 )
                               }
                             >
-                              <Trash2 /> Confirm remove
+                              <Trash2 /> {t("Confirm remove")}
                             </Btn>
                             <Btn variant="ghost" onClick={() => setConfirmRemove(null)}>
-                              <RotateCcw /> Keep
+                              <RotateCcw /> {t("Keep")}
                             </Btn>
                           </>
                         ) : (
-                          <Btn variant="ghost" className="text-destructive" aria-label="Remove photo" disabled={busy} onClick={() => setConfirmRemove(ph.id)}>
+                          <Btn variant="ghost" className="text-destructive" aria-label={t("Remove photo")} disabled={busy} onClick={() => setConfirmRemove(ph.id)}>
                             <Trash2 />
                           </Btn>
                         )}

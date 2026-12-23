@@ -1,15 +1,20 @@
 import { Metadata } from "next";
 import { AlertTriangle } from "lucide-react";
 import { getAdminSession } from "@/lib/admin-auth";
+import { getT } from "@/lib/admin-i18n/server";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { NewMaterialDialog } from "./new-material-dialog";
 import { StockControls } from "./stock-controls";
 
-export const metadata: Metadata = { title: "Inventory" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Inventory") };
+}
 
 export default async function AdminInventoryPage() {
   await getAdminSession();
+  const { t } = await getT();
 
   const materials = await prisma.material.findMany({ orderBy: { name: "asc" } });
   const lowStock = materials.filter((m) => m.quantity <= m.reorderLevel);
@@ -18,8 +23,8 @@ export default async function AdminInventoryPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Inventory</h1>
-          <p className="text-muted-foreground">Materials, stock levels, and suppliers.</p>
+          <h1 className="text-2xl font-bold">{t("Inventory")}</h1>
+          <p className="text-muted-foreground">{t("Materials, stock levels, and suppliers.")}</p>
         </div>
         <NewMaterialDialog />
       </div>
@@ -27,7 +32,9 @@ export default async function AdminInventoryPage() {
       {lowStock.length > 0 && (
         <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          {lowStock.length} material{lowStock.length > 1 ? "s are" : " is"} at or below reorder level.
+          {lowStock.length > 1
+            ? t("{n} materials are at or below reorder level.", { n: lowStock.length })
+            : t("{n} material is at or below reorder level.", { n: lowStock.length })}
         </div>
       )}
 
@@ -35,11 +42,11 @@ export default async function AdminInventoryPage() {
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/40 text-left text-xs uppercase text-muted-foreground">
             <tr>
-              <th className="p-3">Material</th>
-              <th className="p-3">Supplier</th>
-              <th className="p-3">Unit Cost</th>
-              <th className="p-3">Stock</th>
-              <th className="p-3">Reorder Level</th>
+              <th className="p-3">{t("Material")}</th>
+              <th className="p-3">{t("Supplier")}</th>
+              <th className="p-3">{t("Unit Cost")}</th>
+              <th className="p-3">{t("Stock")}</th>
+              <th className="p-3">{t("Reorder Level")}</th>
             </tr>
           </thead>
           <tbody>

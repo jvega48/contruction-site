@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Search, UserPlus, X } from "lucide-react";
 import { searchCustomers } from "@/app/admin/customers/actions";
+import { useT } from "@/lib/admin-i18n/client";
 import { CustomerForm } from "./customer-form";
 import { Btn, inputCls } from "./ui";
 
@@ -19,6 +20,7 @@ export function CustomerPicker({
   onChange: (c: PickedCustomer | null) => void;
   canAdd: boolean;
 }) {
+  const { t } = useT();
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [adding, setAdding] = useState(false);
@@ -27,7 +29,7 @@ export function CustomerPicker({
   useEffect(() => {
     if (value) return;
     let cancelled = false;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setLoading(true);
       const r = await searchCustomers(query);
       if (!cancelled) {
@@ -37,7 +39,7 @@ export function CustomerPicker({
     }, 200);
     return () => {
       cancelled = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [query, value]);
 
@@ -45,10 +47,10 @@ export function CustomerPicker({
     return (
       <div className="flex items-center justify-between gap-3 rounded-lg border border-secondary/50 bg-secondary/5 p-3">
         <div>
-          <p className="text-xs font-medium uppercase text-muted-foreground">Customer</p>
+          <p className="text-xs font-medium uppercase text-muted-foreground">{t("Customer")}</p>
           <p className="font-semibold">{value.label}</p>
         </div>
-        <Btn onClick={() => onChange(null)} aria-label="Change customer"><X /> Change</Btn>
+        <Btn onClick={() => onChange(null)} aria-label={t("Change customer")}><X /> {t("Change")}</Btn>
       </div>
     );
   }
@@ -56,7 +58,7 @@ export function CustomerPicker({
   if (adding) {
     return (
       <div className="rounded-lg border p-4">
-        <p className="mb-3 font-semibold">New customer</p>
+        <p className="mb-3 font-semibold">{t("New customer")}</p>
         <CustomerForm
           compact
           onSaved={(c) => {
@@ -76,21 +78,21 @@ export function CustomerPicker({
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             className={`${inputCls} pl-9`}
-            placeholder="Search customers by name, business, phone or email"
+            placeholder={t("Search customers by name, business, phone or email")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search customers"
+            aria-label={t("Search customers")}
           />
         </div>
         {canAdd && (
-          <Btn variant="dark" onClick={() => setAdding(true)}><UserPlus /> Add new customer</Btn>
+          <Btn variant="dark" onClick={() => setAdding(true)}><UserPlus /> {t("Add new customer")}</Btn>
         )}
       </div>
       <div className="max-h-80 overflow-y-auto rounded-lg border">
-        {loading && !rows && <p className="p-4 text-sm text-muted-foreground">Loading…</p>}
+        {loading && !rows && <p className="p-4 text-sm text-muted-foreground">{t("Loading…")}</p>}
         {rows?.length === 0 && (
           <p className="p-4 text-sm text-muted-foreground">
-            {query ? "No customers match." : "No customers yet."} {canAdd && "Use “Add new customer”."}
+            {query ? t("No customers match.") : t("No customers yet.")} {canAdd && t("Use “Add new customer”.")}
           </p>
         )}
         <ul className="divide-y">

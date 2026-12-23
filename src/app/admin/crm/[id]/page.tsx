@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Metadata } from "next";
 import { getAdminSession } from "@/lib/admin-auth";
+import { getT } from "@/lib/admin-i18n/server";
+import { dateLocale } from "@/lib/admin-i18n/core";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +19,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const client = await prisma.client.findUnique({ where: { id } });
-  return { title: client?.contactName ?? "Client" };
+  const { t } = await getT();
+  return { title: client?.contactName ?? t("Client") };
 }
 
 export default async function AdminClientDetailPage({
@@ -27,6 +30,7 @@ export default async function AdminClientDetailPage({
 }) {
   const { id } = await params;
   await getAdminSession();
+  const { t, lang } = await getT();
 
   const client = await prisma.client.findUnique({
     where: { id },
@@ -48,7 +52,7 @@ export default async function AdminClientDetailPage({
         <div>
           <h1 className="text-2xl font-bold">{client.contactName}</h1>
           <p className="text-muted-foreground">
-            {client.companyName ?? "Individual"} · {client.email} {client.phone ? `· ${client.phone}` : ""}
+            {client.companyName ?? t("Individual##client")} · {client.email} {client.phone ? `· ${client.phone}` : ""}
           </p>
         </div>
         <div className="w-48">
@@ -61,10 +65,10 @@ export default async function AdminClientDetailPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Projects</CardTitle>
+            <CardTitle className="text-base">{t("Projects")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {client.projects.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
+            {client.projects.length === 0 && <p className="text-sm text-muted-foreground">{t("None yet.")}</p>}
             {client.projects.map((project) => (
               <Link
                 key={project.id}
@@ -73,7 +77,7 @@ export default async function AdminClientDetailPage({
               >
                 <span>{project.name}</span>
                 <Badge variant="secondary" className="bg-secondary/15 text-secondary">
-                  {project.status.replace("_", " ")}
+                  {t(project.status.replace("_", " "))}
                 </Badge>
               </Link>
             ))}
@@ -82,10 +86,10 @@ export default async function AdminClientDetailPage({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Estimates</CardTitle>
+            <CardTitle className="text-base">{t("Estimates")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {client.estimates.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
+            {client.estimates.length === 0 && <p className="text-sm text-muted-foreground">{t("None yet.")}</p>}
             {client.estimates.map((estimate) => (
               <Link
                 key={estimate.id}
@@ -101,10 +105,10 @@ export default async function AdminClientDetailPage({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Invoices</CardTitle>
+            <CardTitle className="text-base">{t("Invoices")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {client.invoices.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
+            {client.invoices.length === 0 && <p className="text-sm text-muted-foreground">{t("None yet.##invoices")}</p>}
             {client.invoices.map((invoice) => (
               <Link
                 key={invoice.id}
@@ -120,17 +124,17 @@ export default async function AdminClientDetailPage({
       </div>
 
       <div>
-        <h2 className="mb-3 text-lg font-semibold">Activity Timeline</h2>
+        <h2 className="mb-3 text-lg font-semibold">{t("Activity Timeline")}</h2>
         <ActivityForm clientId={client.id} />
         <div className="mt-4 space-y-3">
           {client.crmActivities.length === 0 && (
-            <p className="text-sm text-muted-foreground">No activity logged yet.</p>
+            <p className="text-sm text-muted-foreground">{t("No activity logged yet.")}</p>
           )}
           {client.crmActivities.map((activity) => (
             <div key={activity.id} className="rounded-lg border bg-card p-3 text-sm">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span className="uppercase">{activity.type.replace("_", " ")}</span>
-                <span>{activity.occurredAt.toLocaleString()}</span>
+                <span className="uppercase">{t(activity.type.replace("_", " "))}</span>
+                <span>{activity.occurredAt.toLocaleString(dateLocale(lang), { dateStyle: "medium", timeStyle: "short", timeZone: "America/Los_Angeles" })}</span>
               </div>
               <p className="mt-1">{activity.notes}</p>
               {activity.user && <p className="mt-1 text-xs text-muted-foreground">— {activity.user.fullName}</p>}

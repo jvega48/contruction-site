@@ -3,13 +3,18 @@ import { Metadata } from "next";
 import { ImageIcon, Images, Plus, Search } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getT } from "@/lib/admin-i18n/server";
 import { requireInvoicingPage } from "@/lib/invoicing/session";
 import { can } from "@/lib/invoicing/permissions";
 import { BtnLink, btn, fmtDate, inputCls } from "@/components/invoicing/ui";
 import { GalleryBadge } from "./gallery-badge";
+import { categoryLabel } from "./category-label";
 import { GALLERY_STATUSES, GALLERY_STATUS_LABEL, staffPhotoUrl } from "@/lib/projects/service";
 
-export const metadata: Metadata = { title: "Projects" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Projects") };
+}
 
 const SORTS = {
   updated: { label: "Recently updated", order: [{ updatedAt: "desc" }] },
@@ -27,6 +32,7 @@ export default async function AdminProjectsPage({
   searchParams: Promise<{ q?: string; status?: string; category?: string; sort?: string; page?: string }>;
 }) {
   const { dbUser } = await requireInvoicingPage("projects.view");
+  const { t, lang } = await getT();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 100);
   const status = (GALLERY_STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as (typeof GALLERY_STATUSES)[number]) : null;
@@ -82,16 +88,16 @@ export default async function AdminProjectsPage({
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Projects</h1>
-          <p className="text-muted-foreground">Completed projects, their photos and what is on the website.</p>
+          <h1 className="text-2xl font-bold">{t("Projects")}</h1>
+          <p className="text-muted-foreground">{t("Completed projects, their photos and what is on the website.")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <BtnLink href="/admin/projects/gallery">
-            <Images /> Gallery
+            <Images /> {t("Gallery")}
           </BtnLink>
           {can(dbUser.role, "projects.edit") && (
             <BtnLink href="/admin/projects/new" variant="primary">
-              <Plus /> New project
+              <Plus /> {t("New project")}
             </BtnLink>
           )}
         </div>
@@ -99,11 +105,11 @@ export default async function AdminProjectsPage({
 
       <div className="flex flex-wrap gap-2 text-sm">
         <Link href={qs({ status: null })} className={btn(status === null ? "dark" : "outline", "min-h-9")}>
-          Active ({countOf("DRAFT") + countOf("COMPLETED") + countOf("PUBLISHED")})
+          {t("Active ({n})##projects", { n: countOf("DRAFT") + countOf("COMPLETED") + countOf("PUBLISHED") })}
         </Link>
         {GALLERY_STATUSES.map((s) => (
           <Link key={s} href={qs({ status: s })} className={btn(status === s ? "dark" : "outline", "min-h-9")}>
-            {GALLERY_STATUS_LABEL[s]} ({countOf(s)})
+            {t(GALLERY_STATUS_LABEL[s])} ({countOf(s)})
           </Link>
         ))}
       </div>
@@ -111,30 +117,30 @@ export default async function AdminProjectsPage({
       <form className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem_auto]" role="search">
         {status && <input type="hidden" name="status" value={status} />}
         <label className="relative">
-          <span className="sr-only">Search projects</span>
+          <span className="sr-only">{t("Search projects")}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input name="q" defaultValue={q} placeholder="Title, location, customer, reference…" className={`${inputCls} pl-9`} />
+          <input name="q" defaultValue={q} placeholder={t("Title, location, customer, reference…")} className={`${inputCls} pl-9`} />
         </label>
-        <select name="category" defaultValue={category ?? ""} className={inputCls} aria-label="Category">
-          <option value="">All categories</option>
+        <select name="category" defaultValue={category ?? ""} className={inputCls} aria-label={t("Category")}>
+          <option value="">{t("All categories")}</option>
           {categories.map((c) => (
-            <option key={c.category} value={c.category!}>{c.category}</option>
+            <option key={c.category} value={c.category!}>{categoryLabel(t, c.category)}</option>
           ))}
         </select>
-        <select name="sort" defaultValue={sort} className={inputCls} aria-label="Sort">
+        <select name="sort" defaultValue={sort} className={inputCls} aria-label={t("Sort")}>
           {Object.entries(SORTS).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
+            <option key={k} value={k}>{t(v.label)}</option>
           ))}
         </select>
-        <button className={btn("dark")} type="submit">Apply</button>
+        <button className={btn("dark")} type="submit">{t("Apply")}</button>
       </form>
 
       {projects.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card p-10 text-center text-muted-foreground">
           {q || category || status ? (
-            <>No projects match. <Link href="/admin/projects" className="underline">Clear filters</Link></>
+            <>{t("No projects match.")} <Link href="/admin/projects" className="underline">{t("Clear filters")}</Link></>
           ) : (
-            "No projects yet. Create one to start your completed-projects gallery."
+            t("No projects yet. Create one to start your completed-projects gallery.")
           )}
         </div>
       ) : (
@@ -159,12 +165,12 @@ export default async function AdminProjectsPage({
                       <GalleryBadge status={p.galleryStatus} />
                     </div>
                     <span className="text-sm text-muted-foreground">
-                      {[p.category, p.location].filter(Boolean).join(" · ") || "No category or location yet"}
+                      {[categoryLabel(t, p.category), p.location].filter(Boolean).join(" · ") || t("No category or location yet")}
                     </span>
-                    {customer && <span className="text-sm">Customer: {customer}</span>}
+                    {customer && <span className="text-sm">{t("Customer: {name}", { name: customer })}</span>}
                     <span className="mt-auto pt-2 text-xs text-muted-foreground">
-                      {p._count.photos} photo{p._count.photos === 1 ? "" : "s"} · {p._count.invoices} invoice{p._count.invoices === 1 ? "" : "s"}
-                      {p.completionDate ? ` · completed ${fmtDate(p.completionDate)}` : ""}
+                      {p._count.photos === 1 ? t("{n} photo", { n: 1 }) : t("{n} photos", { n: p._count.photos })} · {p._count.invoices === 1 ? t("{n} invoice", { n: 1 }) : t("{n} invoices", { n: p._count.invoices })}
+                      {p.completionDate ? ` · ${t("completed {date}", { date: fmtDate(p.completionDate, lang) })}` : ""}
                     </span>
                   </div>
                 </Link>
@@ -175,10 +181,10 @@ export default async function AdminProjectsPage({
       )}
 
       {pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-center gap-3 text-sm">
-          {page > 1 ? <Link className={btn()} href={qs({ page: page - 1 })}>Previous</Link> : <span className={btn("outline", "opacity-50")}>Previous</span>}
-          <span>Page {page} of {pages}</span>
-          {page < pages ? <Link className={btn()} href={qs({ page: page + 1 })}>Next</Link> : <span className={btn("outline", "opacity-50")}>Next</span>}
+        <nav aria-label={t("Pages")} className="flex items-center justify-center gap-3 text-sm">
+          {page > 1 ? <Link className={btn()} href={qs({ page: page - 1 })}>{t("Previous")}</Link> : <span className={btn("outline", "opacity-50")}>{t("Previous")}</span>}
+          <span>{t("Page {page} of {pages}", { page, pages })}</span>
+          {page < pages ? <Link className={btn()} href={qs({ page: page + 1 })}>{t("Next")}</Link> : <span className={btn("outline", "opacity-50")}>{t("Next")}</span>}
         </nav>
       )}
     </div>

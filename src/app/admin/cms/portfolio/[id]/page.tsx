@@ -14,9 +14,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ServerForm } from "@/components/admin/server-form";
+import { getT } from "@/lib/admin-i18n/server";
 import { updatePortfolioProject } from "../../actions";
+import { PORTFOLIO_CATEGORY } from "../categories";
 
-export const metadata: Metadata = { title: "Edit Portfolio Project" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Edit Portfolio Project") };
+}
 
 export default async function EditPortfolioProjectPage({
   params,
@@ -25,6 +30,7 @@ export default async function EditPortfolioProjectPage({
 }) {
   const { id } = await params;
   await getAdminSession();
+  const { t, lang } = await getT();
 
   const project = await prisma.portfolioProject.findUnique({ where: { id } });
   if (!project) {
@@ -36,35 +42,39 @@ export default async function EditPortfolioProjectPage({
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Edit Portfolio Project</h1>
+        <h1 className="text-2xl font-bold">{t("Edit Portfolio Project")}</h1>
       </div>
 
       <ServerForm action={updateAction} className="space-y-4 rounded-lg border bg-card p-6">
         <div className="space-y-1.5">
-          <Label htmlFor="title">Title</Label>
+          <Label htmlFor="title">{t("Title")}</Label>
           <Input id="title" name="title" defaultValue={project.title} required />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="category">Category</Label>
-            <Select name="category" defaultValue={project.category}>
+            <Label htmlFor="category">{t("Category")}</Label>
+            <Select
+              name="category"
+              defaultValue={project.category}
+              items={lang === "es" ? Object.entries(PORTFOLIO_CATEGORY).map(([value, label]) => ({ value, label: t(label) })) : undefined}
+            >
               <SelectTrigger id="category">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="residential">Residential</SelectItem>
-                <SelectItem value="commercial">Commercial</SelectItem>
-                <SelectItem value="industrial">Industrial</SelectItem>
-                <SelectItem value="remodeling">Remodeling</SelectItem>
+                <SelectItem value="residential">{t("Residential")}</SelectItem>
+                <SelectItem value="commercial">{t("Commercial")}</SelectItem>
+                <SelectItem value="industrial">{t("Industrial")}</SelectItem>
+                <SelectItem value="remodeling">{t("Remodeling")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="heroImage">Hero image URL</Label>
+            <Label htmlFor="heroImage">{t("Hero image URL")}</Label>
             <Input id="heroImage" name="heroImage" type="url" defaultValue={project.heroImage} required />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="budget">Budget ($)</Label>
+            <Label htmlFor="budget">{t("Budget ($)")}</Label>
             <Input
               id="budget"
               name="budget"
@@ -74,20 +84,20 @@ export default async function EditPortfolioProjectPage({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="timeline">Timeline</Label>
+            <Label htmlFor="timeline">{t("Timeline")}</Label>
             <Input id="timeline" name="timeline" defaultValue={project.timeline ?? ""} />
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="description">Description</Label>
+          <Label htmlFor="description">{t("Description")}</Label>
           <Textarea id="description" name="description" rows={4} defaultValue={project.description} required />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="clientQuote">Client quote (optional)</Label>
+          <Label htmlFor="clientQuote">{t("Client quote (optional)")}</Label>
           <Textarea id="clientQuote" name="clientQuote" rows={2} defaultValue={project.clientQuote ?? ""} />
         </div>
         <Button type="submit" className="w-full">
-          Save Changes
+          {t("Save Changes")}
         </Button>
       </ServerForm>
     </div>

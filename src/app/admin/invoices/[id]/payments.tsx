@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Banknote, Undo2 } from "lucide-react";
 import { Btn, Field, inputCls, Notice, Panel } from "@/components/invoicing/ui";
+import { useT } from "@/lib/admin-i18n/client";
 import { recordInvoicePayment, reverseInvoicePayment } from "../actions";
 
 function todayIso() {
@@ -12,6 +13,7 @@ function todayIso() {
 
 /** Record money the company actually received. Nothing here is automatic. */
 export function RecordPayment({ invoiceId, balance }: { invoiceId: string; balance: string }) {
+  const { t } = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState({ amount: "", paidAt: todayIso(), method: "CHECK", reference: "", notes: "" });
@@ -22,37 +24,37 @@ export function RecordPayment({ invoiceId, balance }: { invoiceId: string; balan
   if (!open) {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <Btn variant="primary" onClick={() => setOpen(true)}><Banknote /> Record a payment</Btn>
-        {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+        <Btn variant="primary" onClick={() => setOpen(true)}><Banknote /> {t("Record a payment")}</Btn>
+        {msg && <Notice tone={msg.tone}>{t(msg.text)}</Notice>}
       </div>
     );
   }
   return (
-    <Panel title="Record a payment" description={`Balance due: ${balance}. Record only money that has been received.`}>
+    <Panel title={t("Record a payment")} description={t("Balance due: {balance}. Record only money that has been received.", { balance })}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Amount ($)" htmlFor="pay-amount" hint={<button type="button" className="underline" onClick={() => setV({ ...v, amount: balance.replace(/[$,]/g, "") })}>Full balance</button>}>
+        <Field label={t("Amount ($)")} htmlFor="pay-amount" hint={<button type="button" className="underline" onClick={() => setV({ ...v, amount: balance.replace(/[$,]/g, "") })}>{t("Full balance")}</button>}>
           <input id="pay-amount" className={inputCls} inputMode="decimal" value={v.amount} onChange={set("amount")} placeholder="0.00" />
         </Field>
-        <Field label="Date received" htmlFor="pay-date">
+        <Field label={t("Date received")} htmlFor="pay-date">
           <input id="pay-date" type="date" className={inputCls} value={v.paidAt} onChange={set("paidAt")} />
         </Field>
-        <Field label="Method" htmlFor="pay-method">
+        <Field label={t("Method")} htmlFor="pay-method">
           <select id="pay-method" className={inputCls} value={v.method} onChange={set("method")}>
-            <option value="CASH">Cash</option>
-            <option value="CHECK">Check</option>
-            <option value="BANK_TRANSFER">Bank transfer</option>
-            <option value="CREDIT_CARD">Card</option>
-            <option value="OTHER">Other</option>
+            <option value="CASH">{t("Cash")}</option>
+            <option value="CHECK">{t("Check")}</option>
+            <option value="BANK_TRANSFER">{t("Bank transfer")}</option>
+            <option value="CREDIT_CARD">{t("Card")}</option>
+            <option value="OTHER">{t("Other")}</option>
           </select>
         </Field>
-        <Field label="Reference / check #" htmlFor="pay-ref">
+        <Field label={t("Reference / check #")} htmlFor="pay-ref">
           <input id="pay-ref" className={inputCls} value={v.reference} onChange={set("reference")} />
         </Field>
-        <Field label="Notes" htmlFor="pay-notes" className="sm:col-span-2">
+        <Field label={t("Notes")} htmlFor="pay-notes" className="sm:col-span-2">
           <textarea id="pay-notes" rows={2} className={inputCls} value={v.notes} onChange={set("notes")} />
         </Field>
       </div>
-      {msg && <div className="mt-4"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
+      {msg && <div className="mt-4"><Notice tone={msg.tone}>{t(msg.text)}</Notice></div>}
       <div className="mt-4 flex flex-wrap gap-2">
         <Btn
           variant="primary"
@@ -68,9 +70,9 @@ export function RecordPayment({ invoiceId, balance }: { invoiceId: string; balan
             })
           }
         >
-          {pending ? "Saving…" : "Save payment"}
+          {pending ? t("Saving…") : t("Save payment")}
         </Btn>
-        <Btn onClick={() => setOpen(false)}>Cancel</Btn>
+        <Btn onClick={() => setOpen(false)}>{t("Cancel")}</Btn>
       </div>
     </Panel>
   );
@@ -78,16 +80,17 @@ export function RecordPayment({ invoiceId, balance }: { invoiceId: string; balan
 
 /** Undo a payment entered by mistake; it stays on record as reversed. */
 export function ReversePayment({ paymentId }: { paymentId: string }) {
+  const { t } = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  if (!open) return <Btn variant="ghost" className="min-h-9" onClick={() => setOpen(true)}><Undo2 /> Reverse</Btn>;
+  if (!open) return <Btn variant="ghost" className="min-h-9" onClick={() => setOpen(true)}><Undo2 /> {t("Reverse")}</Btn>;
   return (
     <div className="w-full space-y-2 sm:w-80">
-      <input className={inputCls} placeholder="Why? (e.g. check bounced, entered twice)" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason for reversing" />
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      <input className={inputCls} placeholder={t("Why? (e.g. check bounced, entered twice)")} value={reason} onChange={(e) => setReason(e.target.value)} aria-label={t("Reason for reversing")} />
+      {error && <p className="text-xs text-destructive">{t(error)}</p>}
       <div className="flex gap-2">
         <Btn
           variant="danger"
@@ -101,9 +104,9 @@ export function ReversePayment({ paymentId }: { paymentId: string }) {
             })
           }
         >
-          Reverse payment
+          {t("Reverse payment")}
         </Btn>
-        <Btn onClick={() => setOpen(false)}>Cancel</Btn>
+        <Btn onClick={() => setOpen(false)}>{t("Cancel")}</Btn>
       </div>
     </div>
   );

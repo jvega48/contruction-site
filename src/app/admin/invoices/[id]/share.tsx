@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Link2, Link2Off, Mail, Printer, Share2 } from "lucide-react";
 import { Btn, Field, inputCls, Notice, Panel } from "@/components/invoicing/ui";
+import { useT } from "@/lib/admin-i18n/client";
 import { createShareLinkAction, emailInvoiceAction, logInvoiceShared, revokeShareLinkAction } from "../actions";
 
 export function ShareTools({
@@ -21,6 +22,7 @@ export function ShareTools({
   emailConfigured: boolean;
   customerEmail: string | null;
 }) {
+  const { t } = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ tone: "ok" | "error" | "info"; text: string } | null>(null);
@@ -79,15 +81,15 @@ export function ShareTools({
     });
 
   return (
-    <Panel title="Share">
-      <iframe ref={frame} title="Print frame" className="hidden" />
+    <Panel title={t("Share")}>
+      <iframe ref={frame} title={t("Print frame")} className="hidden" />
       <div className="flex flex-wrap gap-2">
-        <Btn onClick={print} disabled={pending}><Printer /> Print</Btn>
-        <Btn onClick={shareFile} disabled={pending}><Share2 /> Share PDF</Btn>
+        <Btn onClick={print} disabled={pending}><Printer /> {t("Print")}</Btn>
+        <Btn onClick={shareFile} disabled={pending}><Share2 /> {t("Share PDF")}</Btn>
         {canEdit &&
           (shareUrl ? (
             <>
-              <Btn onClick={() => copyLink(shareUrl)} disabled={pending}><Link2 /> Copy secure link</Btn>
+              <Btn onClick={() => copyLink(shareUrl)} disabled={pending}><Link2 /> {t("Copy secure link")}</Btn>
               <Btn
                 variant="ghost"
                 disabled={pending}
@@ -100,7 +102,7 @@ export function ShareTools({
                   })
                 }
               >
-                <Link2Off /> Turn link off
+                <Link2Off /> {t("Turn link off")}
               </Btn>
             </>
           ) : (
@@ -115,24 +117,24 @@ export function ShareTools({
                 })
               }
             >
-              <Link2 /> Create secure link
+              <Link2 /> {t("Create secure link")}
             </Btn>
           ))}
         {canEdit &&
           (emailConfigured ? (
-            <Btn onClick={() => setEmailOpen((o) => !o)}><Mail /> Email</Btn>
+            <Btn onClick={() => setEmailOpen((o) => !o)}><Mail /> {t("Email")}</Btn>
           ) : (
-            <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-dashed px-3 text-sm text-muted-foreground" title="Email sending (Resend) is not configured">
-              <Mail className="size-4" /> Email not set up
+            <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-dashed px-3 text-sm text-muted-foreground" title={t("Email sending (Resend) is not configured")}>
+              <Mail className="size-4" /> {t("Email not set up")}
             </span>
           ))}
       </div>
       {emailOpen && emailConfigured && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Field label="Send to" htmlFor="email-to">
+          <Field label={t("Send to")} htmlFor="email-to">
             <input id="email-to" type="email" className={inputCls} value={to} onChange={(e) => setTo(e.target.value)} />
           </Field>
-          <Field label="Message (optional)" htmlFor="email-note" className="sm:col-span-2">
+          <Field label={t("Message (optional)")} htmlFor="email-note" className="sm:col-span-2">
             <textarea id="email-note" rows={3} className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
           <div className="flex gap-2">
@@ -149,13 +151,13 @@ export function ShareTools({
                 })
               }
             >
-              {pending ? "Sending…" : "Send email with PDF"}
+              {pending ? t("Sending…") : t("Send email with PDF")}
             </Btn>
-            <Btn onClick={() => setEmailOpen(false)}>Cancel</Btn>
+            <Btn onClick={() => setEmailOpen(false)}>{t("Cancel")}</Btn>
           </div>
         </div>
       )}
-      {msg && <div className="mt-4"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
+      {msg && <div className="mt-4"><Notice tone={msg.tone}>{t(msg.text)}</Notice></div>}
     </Panel>
   );
 }
