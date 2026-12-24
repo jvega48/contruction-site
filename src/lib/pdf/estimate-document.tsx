@@ -1,4 +1,6 @@
-import { Document, Page, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Page, Text, View } from "@react-pdf/renderer";
+import { company } from "@/lib/nav";
+import { logoDataUri } from "./logo-data";
 import { styles } from "./styles";
 
 type LineItem = { description: string; quantity: number; unitPrice: number };
@@ -26,11 +28,11 @@ export function EstimateDocument({ estimate }: { estimate: EstimatePdfData }) {
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View>
-            <View style={styles.logoBox}>
-              <Text style={styles.logoText}>U</Text>
-            </View>
+            {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt */}
+            <Image src={logoDataUri} style={styles.logo} />
             <Text style={styles.companyName}>JLRR Construction</Text>
             <Text style={styles.muted}>714-659-7600 · info@jlrrconstruction.com</Text>
+            <Text style={styles.muted}>{company.license}</Text>
           </View>
           <View>
             <Text style={styles.title}>ESTIMATE</Text>

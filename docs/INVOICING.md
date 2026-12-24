@@ -20,7 +20,7 @@ Staff console: **Admin → Invoices** (`/admin/invoices`), **Admin → Customers
 - Catalog: name, description, type, unit, default price, category, SKU, active. Lines copy catalog values, so catalog edits never change existing invoices.
 - Client portal shows only finalised invoices and uses the same customer-safe PDF.
 
-Nothing is pre-filled that the company has not confirmed: payment instructions, bank details, license numbers and terms start empty. The first branch is created from the confirmed company details (JLRR Construction, PO Box 3219, 701 N. Loara St., Anaheim, CA 92803, 714-659-7600, info@jlrrconstruction.com) with no license.
+Nothing is pre-filled that the company has not confirmed: payment instructions, bank details and terms start empty. The first branch is created from the confirmed company details (JLRR Construction, PO Box 3219, 701 N. Loara St., Anaheim, CA 92803, 714-659-7600, info@jlrrconstruction.com) and its license, CSLB Lic. # 1142649. A branch created before the license was added needs it entered in Settings.
 
 ## Roles
 

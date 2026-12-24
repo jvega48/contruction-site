@@ -78,6 +78,7 @@ export async function ensureDefaultBranch() {
       address: company.address,
       phone: company.phone,
       email: company.email,
+      licenseInfo: company.license,
       isDefault: true,
     },
   });

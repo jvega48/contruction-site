@@ -5,10 +5,13 @@ export const mainNav = [
   { label: "Contact", href: "/contact" },
 ];
 
-// Confirmed company facts only. Add services, licence numbers, service area,
+// Confirmed company facts only. Add services, service area,
 // years in business and similar claims here once the owner confirms them.
 export const company = {
   name: "JLRR Construction",
+  // California Contractors State License Board (CSLB) license.
+  licenseNumber: "1142649",
+  license: "CSLB Lic. # 1142649",
   location: "Anaheim, California",
   phone: "714-659-7600",
   phoneHref: "tel:+17146597600",

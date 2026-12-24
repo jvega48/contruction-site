@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { Globe, Mail, MapPin, Phone } from "lucide-react";
+import { BadgeCheck, Globe, Mail, MapPin, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { company } from "@/lib/nav";
 
@@ -10,9 +10,10 @@ export const metadata: Metadata = {
   description: "About JLRR Construction, Anaheim, California: how to reach us and company contact details.",
 };
 
-// Only confirmed company facts appear here. Company history, team, licences
-// and credentials are added once the owner confirms them.
+// Only confirmed company facts appear here. Company history, team
+// and other credentials are added once the owner confirms them.
 const details = [
+  { icon: BadgeCheck, label: "California contractor license (CSLB)", value: `# ${company.licenseNumber}` },
   { icon: Phone, label: "Phone", value: company.phone, href: company.phoneHref },
   { icon: Mail, label: "Email", value: company.email, href: `mailto:${company.email}` },
   { icon: MapPin, label: "Mailing address", value: company.address },

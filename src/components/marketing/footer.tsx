@@ -13,6 +13,7 @@ export function Footer() {
             <span className="text-lg">{company.name}</span>
           </div>
           <p className="text-sm text-primary-foreground/70">{company.location}</p>
+          <p className="text-sm font-medium text-primary-foreground/90">{company.license}</p>
         </div>
 
         <div>

@@ -10,6 +10,7 @@ const businessJsonLd = {
   name: company.name,
   url: company.url,
   email: company.email,
+  identifier: { "@type": "PropertyValue", name: "CSLB License Number", value: company.licenseNumber },
   telephone: "+1-714-659-7600",
   address: { "@type": "PostalAddress", ...company.postalAddress },
 };
